@@ -1,7 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'http';
+import { shell } from 'electron';
 import type { HostApiContext } from '../context';
 import { parseJsonBody, sendJson } from '../route-utils';
 import { runOpenClawDoctor, runOpenClawDoctorFix } from '../../utils/openclaw-doctor';
+import { getLanfengFinancialConfig, saveLanfengFinancialConfig, type LanfengFinancialConfigInput } from '../../utils/lanfeng-financial-config';
+import { isLanfengGuideChannel, resolveLanfengGuidePath } from '../../utils/lanfeng-guides';
 
 export async function handleAppRoutes(
   req: IncomingMessage,
@@ -31,7 +34,38 @@ export async function handleAppRoutes(
     return true;
   }
 
+  if ((url.pathname === '/api/app/lanfeng-financial-config' || url.pathname === '/api/app/lanfeng-financial-config') && req.method === 'GET') {
+    sendJson(res, 200, { success: true, config: await getLanfengFinancialConfig() });
+    return true;
+  }
+
+  if ((url.pathname === '/api/app/lanfeng-financial-config' || url.pathname === '/api/app/lanfeng-financial-config') && req.method === 'POST') {
+    const body = await parseJsonBody<LanfengFinancialConfigInput>(req);
+    sendJson(res, 200, { success: true, config: await saveLanfengFinancialConfig(body) });
+    return true;
+  }
+
+  if ((url.pathname === '/api/app/lanfeng-guide/open' || url.pathname === '/api/app/lanfeng-guide/open') && req.method === 'POST') {
+    const body = await parseJsonBody<{ channel?: string }>(req);
+    if (!body.channel || !isLanfengGuideChannel(body.channel)) {
+      sendJson(res, 400, { success: false, error: 'Invalid Lanfeng guide channel' });
+      return true;
+    }
+
+    const filePath = resolveLanfengGuidePath(body.channel);
+    const error = await shell.openPath(filePath);
+    if (error) {
+      sendJson(res, 500, { success: false, error });
+      return true;
+    }
+
+    sendJson(res, 200, { success: true, filePath });
+    return true;
+  }
+
   // OPTIONS is handled by the server middleware; no route-level handler needed.
 
   return false;
 }
+
+

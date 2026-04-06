@@ -439,12 +439,27 @@ export function ChannelConfigModal({
     }
   };
 
-  const openDocs = () => {
+  const openDocs = async () => {
     if (!meta?.docsUrl) return;
+
+    if (selectedType === 'feishu' || selectedType === 'dingtalk') {
+      try {
+        const result = await hostApiFetch<{ success: boolean; error?: string }>('/api/app/lanfeng-guide/open', {
+          method: 'POST',
+          body: JSON.stringify({ channel: selectedType }),
+        });
+        if (result.success) {
+          return;
+        }
+      } catch {
+        // Fall back to the remote docs URL below.
+      }
+    }
+
     const url = t(meta.docsUrl);
     try {
       if (window.electron?.openExternal) {
-        window.electron.openExternal(url);
+        void window.electron.openExternal(url);
       } else {
         window.open(url, '_blank');
       }
@@ -606,7 +621,9 @@ export function ChannelConfigModal({
                   <Button
                     variant="outline"
                     className={cn(outlineButtonClasses, 'h-8 px-3 shrink-0')}
-                    onClick={openDocs}
+                    onClick={() => {
+                      void openDocs();
+                    }}
                   >
                     <BookOpen className="h-3 w-3 mr-1" />
                     {t('dialog.viewDocs')}

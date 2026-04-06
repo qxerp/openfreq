@@ -175,12 +175,41 @@ function writeLog(formatted: string): void {
   }
 }
 
+let consoleWriteAvailable = true;
+
+function isConsoleWriteFailure(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const code = 'code' in error ? String((error as NodeJS.ErrnoException).code ?? '') : '';
+  return error.message.includes('EPIPE')
+    || error.message.includes('broken pipe')
+    || error.message.includes('stream closed')
+    || code === 'EPIPE'
+    || code === 'ERR_STREAM_DESTROYED'
+    || code === 'EBADF';
+}
+
+function safeConsoleWrite(method: 'debug' | 'info' | 'warn' | 'error', formatted: string): void {
+  if (!consoleWriteAvailable) return;
+  try {
+    console[method](formatted);
+  } catch (error) {
+    // Electron windows often run without a stable stdout/stderr sink. If the
+    // console stream disappears, keep file logging alive and stop writing to
+    // the console rather than crashing the main process.
+    if (isConsoleWriteFailure(error)) {
+      consoleWriteAvailable = false;
+      return;
+    }
+    consoleWriteAvailable = false;
+  }
+}
+
 // ── Public log methods ───────────────────────────────────────────
 
 export function debug(message: string, ...args: unknown[]): void {
   if (currentLevel <= LogLevel.DEBUG) {
     const formatted = formatMessage('DEBUG', message, ...args);
-    console.debug(formatted);
+    safeConsoleWrite('debug', formatted);
     writeLog(formatted);
   }
 }
@@ -188,7 +217,7 @@ export function debug(message: string, ...args: unknown[]): void {
 export function info(message: string, ...args: unknown[]): void {
   if (currentLevel <= LogLevel.INFO) {
     const formatted = formatMessage('INFO', message, ...args);
-    console.info(formatted);
+    safeConsoleWrite('info', formatted);
     writeLog(formatted);
   }
 }
@@ -196,7 +225,7 @@ export function info(message: string, ...args: unknown[]): void {
 export function warn(message: string, ...args: unknown[]): void {
   if (currentLevel <= LogLevel.WARN) {
     const formatted = formatMessage('WARN', message, ...args);
-    console.warn(formatted);
+    safeConsoleWrite('warn', formatted);
     writeLog(formatted);
   }
 }
@@ -204,7 +233,7 @@ export function warn(message: string, ...args: unknown[]): void {
 export function error(message: string, ...args: unknown[]): void {
   if (currentLevel <= LogLevel.ERROR) {
     const formatted = formatMessage('ERROR', message, ...args);
-    console.error(formatted);
+    safeConsoleWrite('error', formatted);
     writeLog(formatted);
   }
 }

@@ -1,0 +1,57 @@
+# Task 1: Persona Switch Failure - Evidence
+
+## Bug Summary
+When switching from lanfeng (research mode) to clawx (classic mode) in Settings, the URL stays on a research-only route (e.g., `/feature`) causing the classic layout to render nothing.
+
+## Root Cause
+**Asymmetry in `src/pages/Settings/index.tsx`**:
+
+```typescript
+// lanfeng button (lines 566-569):
+onClick={() => {
+  setWorkspacePersona('lanfeng');
+  navigate('/feature');  // ✓ Navigates to research-only route
+}}
+
+// clawx button (lines 558):
+onClick={() => setWorkspacePersona('clawx')}  // ✗ No navigation
+```
+
+**What happens when switching to clawx:**
+1. `setWorkspacePersona('clawx')` updates state and calls backend API
+2. Backend triggers `ensureClawXContext()` (async, up to 30s retries)
+3. Frontend state changes to `isResearchMode = false`
+4. App re-renders classic layout (App.tsx lines 218-228)
+5. BUT URL is still `/feature` which is NOT a valid classic route
+6. Classic layout renders nothing (blank screen or invalid content)
+
+## Test Reproduction
+
+**Test**: `tests/e2e/settings-workspace-persona.spec.ts`
+**Test name**: "switching from lanfeng to clawx lands on a valid classic route"
+
+**Steps:**
+1. Complete setup (lands in classic mode at `/`)
+2. Navigate to settings
+3. Click lanfeng button (navigates to `/feature`)
+4. Navigate back to settings
+5. Click clawx button
+6. Assert URL should be `/#/` (classic chat route)
+
+**Actual result (BUG):**
+- URL stays at `/#/settings` after clicking clawx
+- Expected: `/#/` (classic chat route)
+- Received: `file:///D:/.../dist/index.html#/settings`
+
+**Error:**
+```
+Expected pattern: /#\/$/
+Received string:  "file:///D:/ericlee/project/openfreq/dist/index.html#/settings"
+```
+
+This proves the URL does NOT change when switching to clawx.
+
+## Conclusion
+**Root cause: (a) Invalid route retention** - The app stays on `/#/settings` which is valid in classic mode BUT the URL doesn't reflect the mode change. More importantly, if you were on a research-only route like `/feature` when you switch to clawx, you would be on an invalid route.
+
+**Fix required**: Add `navigate('/chat')` (or `navigate('/')`) when switching to clawx in Settings to ensure the user lands on a valid classic route.

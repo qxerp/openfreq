@@ -1,0 +1,36 @@
+{
+	"schemaVersion": 2,
+	"providers": {},
+	"providerAccounts": {
+		"minimax-portal": {
+			"id": "minimax-portal",
+			"vendorId": "minimax-portal",
+			"label": "MiniMax (Global)",
+			"authMode": "oauth_device",
+			"baseUrl": "https://api.minimaxi.com/anthropic",
+			"apiProtocol": "anthropic-messages",
+			"model": "minimax-portal/MiniMax-M2.7",
+			"enabled": true,
+			"isDefault": false,
+			"createdAt": "2026-04-04T11:53:56.096Z",
+			"updatedAt": "2026-04-04T11:53:56.096Z"
+		},
+		"openai": {
+			"id": "openai",
+			"vendorId": "openai",
+			"label": "OpenAI",
+			"authMode": "api_key",
+			"baseUrl": "https://api.openai.com/v1",
+			"apiProtocol": "openai-responses",
+			"model": "gpt-5.4",
+			"enabled": true,
+			"isDefault": false,
+			"createdAt": "2026-04-04T11:53:56.098Z",
+			"updatedAt": "2026-04-04T11:53:56.098Z"
+		}
+	},
+	"apiKeys": {},
+	"providerSecrets": {},
+	"defaultProvider": null,
+	"defaultProviderAccountId": null
+}

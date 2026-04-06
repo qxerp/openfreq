@@ -16,6 +16,11 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { logger } from './logger';
 
+type BundledExtensionInfo = {
+  dirName: string;
+  pluginId: string;
+};
+
 function normalizeFsPathForWindows(filePath: string): string {
   if (process.platform !== 'win32') return filePath;
   if (!filePath) return filePath;
@@ -493,6 +498,102 @@ export function buildCandidateSources(pluginDirName: string): string[] {
     ];
 }
 
+function buildCandidateExtensionRoots(): string[] {
+  return app.isPackaged
+    ? [
+      join(process.resourcesPath, 'openclaw-extensions'),
+      join(process.resourcesPath, 'app.asar.unpacked', 'build', 'openclaw-extensions'),
+      join(process.resourcesPath, 'app.asar.unpacked', 'openclaw-extensions'),
+    ]
+    : [
+      join(app.getAppPath(), 'build', 'openclaw-extensions'),
+      join(process.cwd(), 'build', 'openclaw-extensions'),
+      join(__dirname, '../../build/openclaw-extensions'),
+      join(process.cwd(), 'openclaw-extensions'),
+    ];
+}
+
+function listBundledExtensions(): BundledExtensionInfo[] {
+  const seen = new Set<string>();
+  const results: BundledExtensionInfo[] = [];
+
+  for (const root of buildCandidateExtensionRoots()) {
+    if (!existsSync(fsPath(root))) continue;
+    let entries;
+    try {
+      entries = readdirSync(fsPath(root), { withFileTypes: true });
+    } catch {
+      continue;
+    }
+
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      if (entry.name.startsWith('.')) continue;
+
+      const sourceDir = join(root, entry.name);
+      const manifestPath = join(sourceDir, 'openclaw.plugin.json');
+      if (!existsSync(fsPath(manifestPath))) continue;
+
+      try {
+        const manifest = JSON.parse(readFileSync(fsPath(manifestPath), 'utf-8')) as { id?: string };
+        const pluginId = typeof manifest.id === 'string' && manifest.id.trim() ? manifest.id.trim() : entry.name;
+        if (seen.has(entry.name)) continue;
+        seen.add(entry.name);
+        results.push({ dirName: entry.name, pluginId });
+      } catch {
+        continue;
+      }
+    }
+  }
+
+  return results;
+}
+
+export function ensureBundledExtensionInstalled(
+  extensionDirName: string,
+): { installed: boolean; warning?: string; pluginId?: string } {
+  const targetDir = join(homedir(), '.openclaw', 'extensions', extensionDirName);
+  const candidateSources = buildCandidateExtensionRoots().map((root) => join(root, extensionDirName));
+  const sourceDir = candidateSources.find((dir) => existsSync(fsPath(join(dir, 'openclaw.plugin.json'))));
+
+  if (!sourceDir) {
+    return {
+      installed: false,
+      warning: `Bundled extension mirror not found. Checked: ${candidateSources.join(' | ')}`,
+    };
+  }
+
+  let pluginId: string | undefined;
+  try {
+    const manifest = JSON.parse(readFileSync(fsPath(join(sourceDir, 'openclaw.plugin.json')), 'utf-8')) as { id?: string };
+    if (typeof manifest.id === 'string' && manifest.id.trim()) {
+      pluginId = manifest.id.trim();
+    }
+  } catch {
+    // ignore
+  }
+
+  try {
+    mkdirSync(fsPath(join(homedir(), '.openclaw', 'extensions')), { recursive: true });
+    rmSync(fsPath(targetDir), { recursive: true, force: true });
+    cpSyncSafe(sourceDir, targetDir);
+    fixupPluginManifest(targetDir);
+    return { installed: true, pluginId };
+  } catch (error) {
+    logger.warn('[plugin] Failed to install bundled extension mirror', {
+      extensionDirName,
+      sourceDir,
+      targetDir,
+      ...toErrorDiagnostic(error),
+    });
+    return {
+      installed: false,
+      warning: `Failed to install bundled extension mirror: ${extensionDirName}`,
+      pluginId,
+    };
+  }
+}
+
 // ── Per-channel plugin helpers ───────────────────────────────────────────────
 
 export function ensureDingTalkPluginInstalled(): { installed: boolean; warning?: string } {
@@ -546,4 +647,24 @@ export async function ensureAllBundledPluginsInstalled(): Promise<void> {
       logger.warn(`[plugin] Failed to install/upgrade ${label} plugin:`, error);
     }
   }
+}
+
+export async function ensureAllBundledExtensionsInstalled(): Promise<string[]> {
+  const installedPluginIds: string[] = [];
+
+  for (const { dirName, pluginId } of listBundledExtensions()) {
+    try {
+      const result = ensureBundledExtensionInstalled(dirName);
+      if (result.warning) {
+        logger.warn(`[plugin] ${dirName}: ${result.warning}`);
+      }
+      if (result.installed) {
+        installedPluginIds.push(result.pluginId || pluginId);
+      }
+    } catch (error) {
+      logger.warn(`[plugin] Failed to install/upgrade bundled extension ${dirName}:`, error);
+    }
+  }
+
+  return installedPluginIds;
 }

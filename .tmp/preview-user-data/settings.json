@@ -1,0 +1,31 @@
+{
+	"theme": "system",
+	"language": "zh",
+	"workspacePersona": "clawx",
+	"startMinimized": false,
+	"launchAtStartup": false,
+	"telemetryEnabled": true,
+	"machineId": "",
+	"hasReportedInstall": false,
+	"gatewayAutoStart": true,
+	"gatewayPort": 18789,
+	"gatewayToken": "clawx-ef492789801452cebf22a7bf5dfcacbd",
+	"proxyEnabled": false,
+	"proxyServer": "",
+	"proxyHttpServer": "",
+	"proxyHttpsServer": "",
+	"proxyAllServer": "",
+	"proxyBypassRules": "<local>;localhost;127.0.0.1;::1",
+	"updateChannel": "stable",
+	"autoCheckUpdate": true,
+	"autoDownloadUpdate": false,
+	"skippedVersions": [],
+	"sidebarCollapsed": false,
+	"devModeUnlocked": false,
+	"selectedBundles": [
+		"productivity",
+		"developer"
+	],
+	"enabledSkills": [],
+	"disabledSkills": []
+}

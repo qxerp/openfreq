@@ -1,5 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'http';
+import { existsSync, readFileSync } from 'fs';
+import { join } from 'path';
 import { getAllSkillConfigs, updateSkillConfig } from '../../utils/skill-config';
+import { getResourcesDir } from '../../utils/paths';
 import type { HostApiContext } from '../context';
 import { parseJsonBody, sendJson } from '../route-utils';
 
@@ -9,6 +12,20 @@ export async function handleSkillRoutes(
   url: URL,
   ctx: HostApiContext,
 ): Promise<boolean> {
+  if (url.pathname === '/api/skills/bundles-manifest' && req.method === 'GET') {
+    const candidates = [
+      join(getResourcesDir(), 'skills', 'bundles.json'),
+      join(process.cwd(), 'resources', 'skills', 'bundles.json'),
+    ];
+    const manifestPath = candidates.find((candidate) => existsSync(candidate));
+    if (!manifestPath) {
+      sendJson(res, 404, { bundles: [] });
+      return true;
+    }
+    sendJson(res, 200, JSON.parse(readFileSync(manifestPath, 'utf8')));
+    return true;
+  }
+
   if (url.pathname === '/api/skills/configs' && req.method === 'GET') {
     sendJson(res, 200, await getAllSkillConfigs());
     return true;

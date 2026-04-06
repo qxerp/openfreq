@@ -1,0 +1,42 @@
+{
+    "id":  "lanfeng_financial_data",
+    "name":  "Lanfeng Financial Data",
+    "description":  "Call the Lanfeng research workflow API directly (non-MCP).",
+    "configSchema":  {
+                         "type":  "object",
+                         "additionalProperties":  false,
+                         "properties":  {
+                                            "url":  {
+                                                        "type":  "string"
+                                                    },
+                                            "headers":  {
+                                                            "type":  "object",
+                                                            "additionalProperties":  {
+                                                                                         "type":  "string"
+                                                                                     }
+                                                        },
+                                            "requestTimeoutMs":  {
+                                                                     "type":  "number",
+                                                                     "minimum":  1000
+                                                                 },
+                                            "defaultSessionId":  {
+                                                                     "type":  "string"
+                                                                 }
+                                        }
+                     },
+    "uiHints":  {
+                    "url":  {
+                                "label":  "Workflow URL"
+                            },
+                    "headers":  {
+                                    "label":  "Request Headers",
+                                    "sensitive":  true
+                                },
+                    "requestTimeoutMs":  {
+                                             "label":  "Request Timeout (ms)"
+                                         },
+                    "defaultSessionId":  {
+                                             "label":  "Default Session ID"
+                                         }
+                }
+}

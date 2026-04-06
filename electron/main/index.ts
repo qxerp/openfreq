@@ -36,7 +36,7 @@ import { createSignalQuitHandler } from './signal-quit';
 import { acquireProcessInstanceFileLock } from './process-instance-lock';
 import { getSetting } from '../utils/store';
 import { ensureBuiltinSkillsInstalled, ensurePreinstalledSkillsInstalled } from '../utils/skill-config';
-import { ensureAllBundledPluginsInstalled } from '../utils/plugin-install';
+import { ensureAllBundledPluginsInstalled, ensureAllBundledExtensionsInstalled } from '../utils/plugin-install';
 import { startHostApiServer } from '../api/server';
 import { HostEventBus } from '../api/event-bus';
 import { deviceOAuthManager } from '../utils/device-oauth';
@@ -120,6 +120,7 @@ let gatewayManager!: GatewayManager;
 let clawHubService!: ClawHubService;
 let hostEventBus!: HostEventBus;
 let hostApiServer: Server | null = null;
+let emergencyShutdownInProgress = false;
 const mainWindowFocusState = createMainWindowFocusState();
 const quitLifecycleState = createQuitLifecycleState();
 
@@ -192,6 +193,27 @@ function createWindow(): BrowserWindow {
       logger.warn(`Blocked openExternal for malformed URL: ${url}`);
     }
     return { action: 'deny' };
+  });
+
+  win.webContents.on('render-process-gone', (_event, details) => {
+    logger.error('Renderer process gone:', details);
+  });
+
+  win.webContents.on('unresponsive', () => {
+    logger.warn('Renderer became unresponsive');
+  });
+
+  win.on('unresponsive', () => {
+    logger.warn('Main window became unresponsive');
+  });
+
+  win.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
+    logger.error('Renderer failed to load:', {
+      errorCode,
+      errorDescription,
+      validatedURL,
+      isMainFrame,
+    });
   });
 
   // Load the app
@@ -378,6 +400,12 @@ async function initialize(): Promise<void> {
   if (!isE2EMode) {
     void ensureAllBundledPluginsInstalled().catch((error) => {
       logger.warn('Failed to install/upgrade bundled plugins:', error);
+    });
+  }
+
+  if (!isE2EMode) {
+    void ensureAllBundledExtensionsInstalled().catch((error) => {
+      logger.warn('Failed to install/upgrade bundled custom extensions:', error);
     });
   }
 
@@ -606,7 +634,15 @@ if (gotTheLock) {
   // These handlers attempt to terminate the Gateway child process within a
   // short timeout before force-exiting, preventing orphaned processes.
   const emergencyGatewayCleanup = (reason: string, error: unknown): void => {
-    logger.error(`${reason}:`, error);
+    if (emergencyShutdownInProgress) {
+      return;
+    }
+    emergencyShutdownInProgress = true;
+    try {
+      logger.error(`${reason}:`, error);
+    } catch {
+      // ignore logging failures during crash cleanup
+    }
     try {
       void gatewayManager?.stop().catch(() => { /* ignore */ });
     } catch {

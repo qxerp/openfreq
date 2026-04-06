@@ -3,13 +3,13 @@
  * Electron-store wrapper for application settings
  */
 
-import { randomBytes } from 'crypto';
+import { randomBytes } from 'node:crypto';
 import { app } from 'electron';
+import type Store from 'electron-store';
 import { resolveSupportedLanguage } from '../../shared/language';
 
 // Lazy-load electron-store (ESM module)
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let settingsStoreInstance: any = null;
+let settingsStoreInstance: Store<AppSettings> | null = null;
 
 /**
  * Generate a random token for gateway authentication
@@ -25,11 +25,21 @@ export interface AppSettings {
   // General
   theme: 'light' | 'dark' | 'system';
   language: string;
+  workspacePersona: 'clawx' | 'freq-claw';
+  salutation: string;
   startMinimized: boolean;
   launchAtStartup: boolean;
   telemetryEnabled: boolean;
   machineId: string;
   hasReportedInstall: boolean;
+  researchAssistantName: string;
+  learningMaterials: {
+    id: string;
+    name: string;
+    size: number;
+    localPath: string;
+    addedAt: string;
+  }[];
 
   // Gateway
   gatewayAutoStart: boolean;
@@ -76,11 +86,15 @@ function createDefaultSettings(): AppSettings {
     // General
     theme: 'system',
     language: resolveSupportedLanguage(getSystemLocale()),
+    workspacePersona: 'clawx',
+    salutation: '主人',
     startMinimized: false,
     launchAtStartup: false,
     telemetryEnabled: true,
     machineId: '',
     hasReportedInstall: false,
+    researchAssistantName: '我的小龙虾',
+    learningMaterials: [],
 
     // Gateway
     gatewayAutoStart: true,
@@ -179,3 +193,5 @@ export async function importSettings(json: string): Promise<void> {
     throw new Error('Invalid settings JSON');
   }
 }
+
+

@@ -1,0 +1,72 @@
+# Task 3: Research Chat Panel Bug - Navigation Evidence
+
+## Bug Description
+In lanfeng/research mode, clicking a conversation in the workbench sidebar does NOT show the chat panel - it stays showing the home/feature page.
+
+## Root Cause Identified
+
+### The Click Handler (ResearchWorkbenchLayout.tsx lines 200-206)
+```tsx
+<button
+  key={session.key}
+  type="button"
+  onClick={() => {
+    switchSession(session.key);
+    navigate('/chat');
+  }}
+```
+
+When clicking a conversation:
+1. `switchSession(session.key)` - updates the current session in the store
+2. `navigate('/chat')` - navigates to /chat route
+
+### The Redirect Bug (App.tsx lines 149-156)
+```tsx
+useEffect(() => {
+  if (!isResearchMode) return;
+  if (location.pathname !== '/chat') return;
+  const params = new URLSearchParams(location.search);
+  if (params.has('prefill') || params.has('new')) return;
+
+  navigate('/feature', { replace: true });
+}, [isResearchMode, location.pathname, location.search, navigate]);
+```
+
+This useEffect fires whenever:
+- `isResearchMode` is true (we're in lanfeng mode)
+- `location.pathname === '/chat'`
+- AND the URL does NOT have `?prefill=...` or `?new=1` query params
+
+**Result**: When clicking a conversation, it navigates to `/chat` but immediately gets redirected to `/feature`.
+
+### Why the "+ 新对话" Button Works
+The new chat button (line 147-150) navigates to `/chat?new=1`:
+```tsx
+onClick={() => {
+  newSession();
+  navigate('/chat?new=1');
+}}
+```
+
+The `?new=1` param satisfies the useEffect condition `params.has('prefill') || params.has('new')`, so no redirect happens.
+
+## Category: (a) clicking a conversation only updates selection state without navigating to the chat panel route
+
+**Clarification**: The click handler DOES navigate to `/chat`, but the App-level useEffect redirects it back to `/feature` before the chat panel can render.
+
+## Test Evidence
+- New test file: `tests/e2e/research-chat-panel.spec.ts`
+- Test "clicking a conversation in sidebar navigates to /chat but useEffect redirects to /feature" **FAILS** before fix
+- Test "research mode /chat route without params redirects to /feature" **PASSES** (documents root cause)
+- Test "research mode /chat?new=1 preserves the chat route" **PASSES** (documents why + button works)
+
+## Playwright Test Output
+```
+✘  1 tests\e2e\research-chat-panel.spec.ts:4:7 › ... › clicking a conversation in sidebar navigates to /chat but useEffect redirects to /feature 
+    Error: expect(page).toHaveURL(/#\/chat$/) failed
+    Expected: /#/chat$
+    Received: file:///D:/ericlee/project/openfreq/dist/index.html#/feature
+
+✓  2 tests\e2e\research-chat-panel.spec.ts:39:7 › ... › research mode /chat route without params redirects to /feature (root cause)
+✓  3 tests\e2e\research-chat-panel.spec.ts:55:7 › ... › research mode /chat?new=1 preserves the chat route (why + button works)
+```

@@ -5,19 +5,24 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import i18n from '@/i18n';
-import { hostApiFetch } from '@/lib/host-api';
+import { hostApiFetch, type LearningMaterial } from '@/lib/host-api';
 import { resolveSupportedLanguage } from '../../shared/language';
 
 type Theme = 'light' | 'dark' | 'system';
 type UpdateChannel = 'stable' | 'beta' | 'dev';
+type WorkspacePersona = 'clawx' | 'freq-claw';
 
 interface SettingsState {
   // General
   theme: Theme;
   language: string;
+  workspacePersona: WorkspacePersona;
+  salutation: string;
   startMinimized: boolean;
   launchAtStartup: boolean;
   telemetryEnabled: boolean;
+  researchAssistantName: string;
+  learningMaterials: LearningMaterial[];
 
   // Gateway
   gatewayAutoStart: boolean;
@@ -45,9 +50,13 @@ interface SettingsState {
   init: () => Promise<void>;
   setTheme: (theme: Theme) => void;
   setLanguage: (language: string) => void;
+  setWorkspacePersona: (persona: WorkspacePersona) => void;
+  setSalutation: (salutation: string) => void;
   setStartMinimized: (value: boolean) => void;
   setLaunchAtStartup: (value: boolean) => void;
   setTelemetryEnabled: (value: boolean) => void;
+  setResearchAssistantName: (name: string) => void;
+  setLearningMaterials: (materials: LearningMaterial[]) => void;
   setGatewayAutoStart: (value: boolean) => void;
   setGatewayPort: (port: number) => void;
   setProxyEnabled: (value: boolean) => void;
@@ -68,9 +77,13 @@ interface SettingsState {
 const defaultSettings = {
   theme: 'system' as Theme,
   language: resolveSupportedLanguage(typeof navigator !== 'undefined' ? navigator.language : undefined),
+  workspacePersona: 'clawx' as WorkspacePersona,
+  salutation: '主人',
   startMinimized: false,
   launchAtStartup: false,
   telemetryEnabled: true,
+  researchAssistantName: '我的小龙虾',
+  learningMaterials: [],
   gatewayAutoStart: true,
   gatewayPort: 18789,
   proxyEnabled: false,
@@ -128,6 +141,20 @@ export const useSettingsStore = create<SettingsState>()(
           body: JSON.stringify({ value: resolvedLanguage }),
         }).catch(() => { });
       },
+      setWorkspacePersona: (workspacePersona) => {
+        set({ workspacePersona });
+        void hostApiFetch('/api/settings/workspacePersona', {
+          method: 'PUT',
+          body: JSON.stringify({ value: workspacePersona }),
+        }).catch(() => { });
+      },
+      setSalutation: (salutation) => {
+        set({ salutation: salutation || '主人' });
+        void hostApiFetch('/api/settings/salutation', {
+          method: 'PUT',
+          body: JSON.stringify({ value: salutation }),
+        }).catch(() => { });
+      },
       setStartMinimized: (startMinimized) => set({ startMinimized }),
       setLaunchAtStartup: (launchAtStartup) => {
         set({ launchAtStartup });
@@ -141,6 +168,20 @@ export const useSettingsStore = create<SettingsState>()(
         void hostApiFetch('/api/settings/telemetryEnabled', {
           method: 'PUT',
           body: JSON.stringify({ value: telemetryEnabled }),
+        }).catch(() => { });
+      },
+      setResearchAssistantName: (researchAssistantName) => {
+        set({ researchAssistantName });
+        void hostApiFetch('/api/settings', {
+          method: 'PATCH',
+          body: JSON.stringify({ researchAssistantName }),
+        }).catch(() => { });
+      },
+      setLearningMaterials: (learningMaterials) => {
+        set({ learningMaterials });
+        void hostApiFetch('/api/learning-materials/list', {
+          method: 'PUT',
+          body: JSON.stringify(learningMaterials),
         }).catch(() => { });
       },
       setGatewayAutoStart: (gatewayAutoStart) => {
@@ -182,3 +223,5 @@ export const useSettingsStore = create<SettingsState>()(
     }
   )
 );
+
+

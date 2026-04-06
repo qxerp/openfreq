@@ -20,13 +20,13 @@ import { getApiKey, getDefaultProvider, getProvider } from '../utils/secure-stor
 import { getProviderEnvVar, getKeyableProviderTypes } from '../utils/provider-registry';
 import { getOpenClawDir, getOpenClawEntryPath, isOpenClawPresent } from '../utils/paths';
 import { getUvMirrorEnv } from '../utils/uv-env';
-import { cleanupDanglingWeChatPluginState, listConfiguredChannels, readOpenClawConfig } from '../utils/channel-config';
+import { cleanupDanglingWeChatPluginState, listConfiguredChannels, readOpenClawConfig, writeOpenClawConfig } from '../utils/channel-config';
 import { syncGatewayTokenToConfig, syncBrowserConfigToOpenClaw, syncSessionIdleMinutesToOpenClaw, sanitizeOpenClawConfig } from '../utils/openclaw-auth';
 import { buildProxyEnv, resolveProxySettings } from '../utils/proxy';
 import { syncProxyConfigToOpenClaw } from '../utils/openclaw-proxy';
 import { logger } from '../utils/logger';
 import { prependPathEntry } from '../utils/env-path';
-import { copyPluginFromNodeModules, fixupPluginManifest, cpSyncSafe } from '../utils/plugin-install';
+import { copyPluginFromNodeModules, fixupPluginManifest, cpSyncSafe, ensureAllBundledExtensionsInstalled } from '../utils/plugin-install';
 import { stripSystemdSupervisorEnv } from './config-sync-env';
 
 
@@ -226,6 +226,43 @@ export async function syncGatewayConfigBeforeLaunch(
     ensureConfiguredPluginsUpgraded(configuredChannels);
   } catch (err) {
     logger.warn('Failed to auto-upgrade plugins:', err);
+  }
+
+  try {
+    const installedExtensionIds = await ensureAllBundledExtensionsInstalled();
+    if (installedExtensionIds.length > 0) {
+      const config = await readOpenClawConfig();
+      if (!config.plugins) {
+        config.plugins = {};
+      }
+      config.plugins.enabled = true;
+      const allow = Array.isArray(config.plugins.allow) ? [...config.plugins.allow] : [];
+      const entries = config.plugins.entries ? { ...config.plugins.entries } : {};
+
+      let modified = false;
+      for (const pluginId of installedExtensionIds) {
+        if (!allow.includes(pluginId)) {
+          allow.push(pluginId);
+          modified = true;
+        }
+        if (!entries[pluginId]) {
+          entries[pluginId] = {};
+          modified = true;
+        }
+        if (entries[pluginId].enabled !== true) {
+          entries[pluginId].enabled = true;
+          modified = true;
+        }
+      }
+
+      if (modified) {
+        config.plugins.allow = allow;
+        config.plugins.entries = entries;
+        await writeOpenClawConfig(config);
+      }
+    }
+  } catch (err) {
+    logger.warn('Failed to install/enable bundled custom extensions:', err);
   }
 
   try {

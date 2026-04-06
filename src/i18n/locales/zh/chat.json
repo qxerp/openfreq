@@ -2,7 +2,7 @@
     "gatewayNotRunning": "网关未运行",
     "gatewayRequired": "OpenClaw 网关需要运行才能使用聊天。它将自动启动，或者您可以从设置中启动。",
     "welcome": {
-        "title": "ClawX 聊天",
+        "title": "鑫运小龙虾 聊天",
         "subtitle": "我能为你做些什么？",
         "askQuestions": "处理任务",
         "askQuestionsDesc": "处理面向任务的请求",
@@ -37,5 +37,24 @@
         "withinTwoWeeks": "两周内",
         "withinMonth": "一个月内",
         "older": "一个月之前"
+    },
+    "nav": {
+        "feature": "特性",
+        "skills": "技能",
+        "cron": "任务",
+        "channels": "渠道",
+        "profile": "我的",
+        "guide": "指南"
+    },
+    "researchWorkbench": {
+        "brandTitle": "鑫运小龙虾投研工作台",
+        "assistantSubtitle": "鑫运小龙虾投研助手",
+        "newChat": "+ 新对话",
+        "recentChats": "最近对话",
+        "recentChatsDesc": "继续你和 Agent 的最近会话",
+        "clickToContinue": "点击继续这段对话",
+        "noHistory": "还没有历史对话，先开始一段新的交流吧。",
+        "currentMode": "当前模式",
+        "loaded": "已加载："
     }
 }

@@ -1,0 +1,1 @@
+- 2026-04-06: LSP shows info-level `organizeImports` hints on `electron/api/server.ts` and `src/lib/host-api.ts` even after Biome organize; no typecheck or build impact observed.

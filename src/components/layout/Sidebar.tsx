@@ -30,6 +30,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { hostApiFetch } from '@/lib/host-api';
 import { useTranslation } from 'react-i18next';
 import logoSvg from '@/assets/logo.svg';
+import { getWorkspacePersonaContextSummary, isResearchWorkspacePersona } from '@/lib/workspace-persona';
 
 type SessionBucketKey =
   | 'today'
@@ -115,6 +116,7 @@ function getAgentIdFromSessionKey(sessionKey: string): string {
 export function Sidebar() {
   const sidebarCollapsed = useSettingsStore((state) => state.sidebarCollapsed);
   const setSidebarCollapsed = useSettingsStore((state) => state.setSidebarCollapsed);
+  const workspacePersona = useSettingsStore((state) => state.workspacePersona);
 
   const sessions = useChatStore((s) => s.sessions);
   const currentSessionKey = useChatStore((s) => s.currentSessionKey);
@@ -168,9 +170,11 @@ export function Sidebar() {
     }
   };
 
-  const { t } = useTranslation(['common', 'chat']);
+  const { t } = useTranslation(['common', 'chat', 'settings']);
   const [sessionToDelete, setSessionToDelete] = useState<{ key: string; label: string } | null>(null);
   const [nowMs, setNowMs] = useState(INITIAL_NOW_MS);
+  const workspacePersonaSummary = getWorkspacePersonaContextSummary(workspacePersona);
+  const isResearchMode = isResearchWorkspacePersona(workspacePersona);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -208,11 +212,15 @@ export function Sidebar() {
   }
 
   const navItems = [
-    { to: '/models', icon: <Cpu className="h-[18px] w-[18px]" strokeWidth={2} />, label: t('sidebar.models'), testId: 'sidebar-nav-models' },
-    { to: '/agents', icon: <Bot className="h-[18px] w-[18px]" strokeWidth={2} />, label: t('sidebar.agents'), testId: 'sidebar-nav-agents' },
+    ...(!isResearchMode ? [
+      { to: '/models', icon: <Cpu className="h-[18px] w-[18px]" strokeWidth={2} />, label: t('sidebar.models'), testId: 'sidebar-nav-models' },
+      { to: '/agents', icon: <Bot className="h-[18px] w-[18px]" strokeWidth={2} />, label: t('sidebar.agents'), testId: 'sidebar-nav-agents' },
+    ] : []),
     { to: '/channels', icon: <Network className="h-[18px] w-[18px]" strokeWidth={2} />, label: t('sidebar.channels'), testId: 'sidebar-nav-channels' },
     { to: '/skills', icon: <Puzzle className="h-[18px] w-[18px]" strokeWidth={2} />, label: t('sidebar.skills'), testId: 'sidebar-nav-skills' },
-    { to: '/cron', icon: <Clock className="h-[18px] w-[18px]" strokeWidth={2} />, label: t('sidebar.cronTasks'), testId: 'sidebar-nav-cron' },
+    ...(!isResearchMode ? [
+      { to: '/cron', icon: <Clock className="h-[18px] w-[18px]" strokeWidth={2} />, label: t('sidebar.cronTasks'), testId: 'sidebar-nav-cron' },
+    ] : []),
   ];
 
   return (
@@ -227,9 +235,9 @@ export function Sidebar() {
       <div className={cn("flex items-center p-2 h-12", sidebarCollapsed ? "justify-center" : "justify-between")}>
         {!sidebarCollapsed && (
           <div className="flex items-center gap-2 px-2 overflow-hidden">
-            <img src={logoSvg} alt="ClawX" className="h-5 w-auto shrink-0" />
+            <img src={logoSvg} alt="FreqClaw" className="h-5 w-auto shrink-0" />
             <span className="text-sm font-semibold truncate whitespace-nowrap text-foreground/90">
-              ClawX
+              FreqClaw
             </span>
           </div>
         )}
@@ -277,7 +285,7 @@ export function Sidebar() {
         ))}
       </nav>
 
-      {/* Session list — below Settings, only when expanded */}
+      {/* Session list �?below Settings, only when expanded */}
       {!sidebarCollapsed && sessions.length > 0 && (
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-2 mt-4 space-y-0.5 pb-2">
           {sessionBuckets.map((bucket) => (
@@ -336,6 +344,28 @@ export function Sidebar() {
 
       {/* Footer */}
       <div className="p-2 mt-auto">
+        {!sidebarCollapsed && (
+          <div
+            data-testid="sidebar-workspace-persona"
+            className="mb-3 rounded-2xl border border-black/10 bg-black/[0.04] p-3 text-[12px] dark:border-white/10 dark:bg-white/[0.05]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium text-foreground/85">
+                {workspacePersona === 'freq-claw'
+                  ? t('settings:appearance.workspacePersonaFreqClaw', { defaultValue: 'FreqClaw Research' })
+                  : t('settings:appearance.workspacePersonaClawx', { defaultValue: 'Classic' })}
+              </span>
+              <Badge variant="outline" className="border-black/10 bg-white/70 text-[10px] dark:border-white/10 dark:bg-transparent">
+                persona
+              </Badge>
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              <span className="font-medium">Loads:</span>{' '}
+              <span className="font-mono">{workspacePersonaSummary}</span>
+            </p>
+          </div>
+        )}
+
         <NavLink
             to="/settings"
             data-testid="sidebar-nav-settings"
@@ -358,26 +388,28 @@ export function Sidebar() {
           )}
         </NavLink>
 
-        <Button
-          data-testid="sidebar-open-dev-console"
-          variant="ghost"
-          className={cn(
-            'flex items-center gap-2.5 rounded-lg px-2.5 py-2 h-auto text-[14px] font-medium transition-colors w-full mt-1',
-            'hover:bg-black/5 dark:hover:bg-white/5 text-foreground/80',
-            sidebarCollapsed ? 'justify-center px-0' : 'justify-start'
-          )}
-          onClick={openDevConsole}
-        >
-          <div className="flex shrink-0 items-center justify-center text-muted-foreground">
-            <Terminal className="h-[18px] w-[18px]" strokeWidth={2} />
-          </div>
-          {!sidebarCollapsed && (
-            <>
-              <span className="flex-1 text-left overflow-hidden text-ellipsis whitespace-nowrap">{t('common:sidebar.openClawPage')}</span>
-              <ExternalLink className="h-3 w-3 shrink-0 ml-auto opacity-50 text-muted-foreground" />
-            </>
-          )}
-        </Button>
+        {!isResearchMode && (
+          <Button
+            data-testid="sidebar-open-dev-console"
+            variant="ghost"
+            className={cn(
+              'flex items-center gap-2.5 rounded-lg px-2.5 py-2 h-auto text-[14px] font-medium transition-colors w-full mt-1',
+              'hover:bg-black/5 dark:hover:bg-white/5 text-foreground/80',
+              sidebarCollapsed ? 'justify-center px-0' : 'justify-start'
+            )}
+            onClick={openDevConsole}
+          >
+            <div className="flex shrink-0 items-center justify-center text-muted-foreground">
+              <Terminal className="h-[18px] w-[18px]" strokeWidth={2} />
+            </div>
+            {!sidebarCollapsed && (
+              <>
+                <span className="flex-1 text-left overflow-hidden text-ellipsis whitespace-nowrap">{t('common:sidebar.openClawPage')}</span>
+                <ExternalLink className="h-3 w-3 shrink-0 ml-auto opacity-50 text-muted-foreground" />
+              </>
+            )}
+          </Button>
+        )}
       </div>
 
       <ConfirmDialog
@@ -398,3 +430,4 @@ export function Sidebar() {
     </aside>
   );
 }
+

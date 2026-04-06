@@ -1,0 +1,6 @@
+﻿=== Windows x64 Binary Status ===
+uv.exe: PRESENT
+node.exe: PRESENT
+---
+prep outcome: ALL_X64_PRESENT (node.exe recovered via direct curl download)
+timestamp: 2026-04-05T07:53:38

@@ -19,6 +19,15 @@ test.describe('ClawX Electron smoke flows', () => {
     await expect(page.getByTestId('providers-settings')).toBeVisible();
   });
 
+  test('shows manual gateway recovery actions during setup runtime checks', async ({ page }) => {
+    await expect(page.getByTestId('setup-page')).toBeVisible();
+    await page.getByTestId('setup-next-button').click();
+
+    await expect(page.getByTestId('setup-runtime-start-gateway')).toBeVisible();
+    await expect(page.getByTestId('setup-runtime-run-doctor')).toBeVisible();
+    await expect(page.getByTestId('setup-runtime-run-doctor-fix')).toBeVisible();
+  });
+
   test('persists skipped setup across relaunch for the same isolated profile', async ({ electronApp, launchElectronApp }) => {
     const firstWindow = await electronApp.firstWindow();
     await firstWindow.waitForLoadState('domcontentloaded');

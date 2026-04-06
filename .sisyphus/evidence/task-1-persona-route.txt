@@ -1,0 +1,70 @@
+# Task 1: Persona Route Evidence
+
+## Route Analysis: Invalid Route Retention
+
+### Classic vs Research Route Maps
+
+**Classic Routes (from App.tsx lines 219-227):**
+```
+/                   → Chat
+/models             → Models
+/agents             → Agents
+/channels           → Channels
+/skills             → Skills
+/cron               → Cron
+/settings/*          → Settings
+```
+
+**Research Routes (from App.tsx lines 203-212):**
+```
+/                   → Redirects to /feature
+/chat               → Chat
+/feature            → ResearchFeaturePage
+/channels           → ResearchChannelsPage
+/skills             → ResearchSkillsPage
+/cron               → ResearchTasksPage
+/profile            → ResearchProfilePage
+/guide              → ResearchGuidePage
+```
+
+**Critical Finding:**
+`/feature` is ONLY valid in research mode. In classic mode, `/feature` is NOT defined as a route, so the React Router renders nothing.
+
+### The Bug Flow
+
+1. User is in lanfeng (research) mode on `/feature` route
+2. User clicks clawx button in Settings
+3. `setWorkspacePersona('clawx')` is called
+4. Frontend state `isResearchMode` becomes `false`
+5. App re-renders with classic layout (MainLayout) and classic routes
+6. URL is still `/feature`
+7. `App.tsx` lines 218-228 render:
+   ```tsx
+   <Route element={<MainLayout />}>
+     <Route path="/" element={<Chat />} />
+     <Route path="/models" element={<Models />} />
+     <Route path="/agents" element={<Agents />} />
+     <Route path="/channels" element={<Channels />} />
+     <Route path="/skills" element={<Skills />} />
+     <Route path="/cron" element={<Cron />} />
+     <Route path="/settings/*" element={<Settings />} />
+   </Route>
+   ```
+8. `/feature` doesn't match any of these routes → **Nothing renders**
+
+### Contrast with lanfeng Switch
+When switching TO lanfeng:
+```typescript
+onClick={() => {
+  setWorkspacePersona('lanfeng');
+  navigate('/feature');  // ← Explicit navigation to research route
+}}
+```
+
+When switching TO clawx:
+```typescript
+onClick={() => setWorkspacePersona('clawx')}  // ← NO navigation
+```
+
+### Backend Context Refresh Timing
+The backend `ensureClawXContext()` is called but it's async and retries for up to 30 seconds. However, this is NOT the primary cause of the blank screen - the blank screen happens immediately because the route is invalid. The backend refresh is a secondary issue that could cause issues after the initial switch.

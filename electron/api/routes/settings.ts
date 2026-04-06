@@ -3,6 +3,7 @@ import { applyProxySettings } from '../../main/proxy';
 import { syncLaunchAtStartupSettingFromStore } from '../../main/launch-at-startup';
 import { syncProxyConfigToOpenClaw } from '../../utils/openclaw-proxy';
 import { getAllSettings, getSetting, resetSettings, setSetting, type AppSettings } from '../../utils/store';
+import { ensureClawXContext } from '../../utils/openclaw-workspace';
 import type { HostApiContext } from '../context';
 import { parseJsonBody, sendJson } from '../route-utils';
 
@@ -30,6 +31,14 @@ function patchTouchesLaunchAtStartup(patch: Partial<AppSettings>): boolean {
   return Object.prototype.hasOwnProperty.call(patch, 'launchAtStartup');
 }
 
+function patchTouchesWorkspacePersona(patch: Partial<AppSettings>): boolean {
+  return Object.prototype.hasOwnProperty.call(patch, 'workspacePersona');
+}
+
+function triggerWorkspacePersonaRefresh(): void {
+  void ensureClawXContext().catch(() => { });
+}
+
 export async function handleSettingsRoutes(
   req: IncomingMessage,
   res: ServerResponse,
@@ -38,6 +47,15 @@ export async function handleSettingsRoutes(
 ): Promise<boolean> {
   if (url.pathname === '/api/settings' && req.method === 'GET') {
     sendJson(res, 200, await getAllSettings());
+    return true;
+  }
+
+  if (url.pathname === '/api/settings/chat-context' && req.method === 'GET') {
+    const settings = await getAllSettings();
+    sendJson(res, 200, {
+      researchAssistantName: settings.researchAssistantName,
+      salutation: settings.salutation,
+    });
     return true;
   }
 
@@ -53,6 +71,9 @@ export async function handleSettingsRoutes(
       }
       if (patchTouchesLaunchAtStartup(patch)) {
         await syncLaunchAtStartupSettingFromStore();
+      }
+      if (patchTouchesWorkspacePersona(patch)) {
+        triggerWorkspacePersonaRefresh();
       }
       sendJson(res, 200, { success: true });
     } catch (error) {
@@ -89,6 +110,9 @@ export async function handleSettingsRoutes(
       if (key === 'launchAtStartup') {
         await syncLaunchAtStartupSettingFromStore();
       }
+      if (key === 'workspacePersona') {
+        triggerWorkspacePersonaRefresh();
+      }
       sendJson(res, 200, { success: true });
     } catch (error) {
       sendJson(res, 500, { success: false, error: String(error) });
@@ -101,6 +125,7 @@ export async function handleSettingsRoutes(
       await resetSettings();
       await handleProxySettingsChange(ctx);
       await syncLaunchAtStartupSettingFromStore();
+      triggerWorkspacePersonaRefresh();
       sendJson(res, 200, { success: true, settings: await getAllSettings() });
     } catch (error) {
       sendJson(res, 500, { success: false, error: String(error) });

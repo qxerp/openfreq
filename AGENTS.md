@@ -1,46 +1,173 @@
 # AGENTS.md
 
-## Cursor Cloud specific instructions
+## Overview
 
-### Overview
+- This repo is an Electron desktop app with a React 19 + Vite + TypeScript renderer and Electron main-process backend.
+- Package manager is `pnpm`, pinned via `package.json` `packageManager` to `pnpm@10.31.0`; prefer `corepack enable && corepack prepare` before install.
+- App naming is mixed across the repo (`ClawX` and `FreqClaw`). Preserve the branding already used in the area you touch instead of normalizing it opportunistically.
+- There is already project-specific guidance here; keep this file current when workflows or architecture change.
+- Checked rule files: no `.cursor/rules/`, no `.cursorrules`, and no `.github/copilot-instructions.md` were present at repo root.
 
-ClawX is a cross-platform **Electron desktop app** (React 19 + Vite + TypeScript) providing a GUI for the OpenClaw AI agent runtime. It uses pnpm as its package manager (pinned version in `package.json`'s `packageManager` field).
-
-### Quick reference
-
-Standard dev commands are in `package.json` scripts and `README.md`. Key ones:
+## Core Commands
 
 | Task | Command |
-|------|---------|
-| Install deps + download uv | `pnpm run init` |
-| Dev server (Vite + Electron) | `pnpm dev` |
-| Lint (ESLint, auto-fix) | `pnpm run lint` |
-| Type check | `pnpm run typecheck` |
-| Unit tests (Vitest) | `pnpm test` |
+|---|---|
+| Install deps + bundled uv | `pnpm run init` |
+| Start dev server | `pnpm dev` |
+| Lint (auto-fix) | `pnpm lint` |
+| Type-check | `pnpm typecheck` |
+| Run all unit tests | `pnpm test` |
+| Run all E2E tests | `pnpm run test:e2e` |
+| Run E2E headed | `pnpm run test:e2e:headed` |
+| Build renderer only | `pnpm run build:vite` |
+| Full production build | `pnpm build` |
+| Package current platform | `pnpm run package` |
 | Comms replay metrics | `pnpm run comms:replay` |
-| Comms baseline refresh | `pnpm run comms:baseline` |
-| Comms regression compare | `pnpm run comms:compare` |
-| E2E tests (Playwright) | `pnpm run test:e2e` |
-| Build frontend only | `pnpm run build:vite` |
+| Refresh comms baseline | `pnpm run comms:baseline` |
+| Compare comms baseline | `pnpm run comms:compare` |
 
-### Non-obvious caveats
+## Single-Test Workflows
 
-- **pnpm version**: The exact pnpm version is pinned via `packageManager` in `package.json`. Use `corepack enable && corepack prepare` to activate the correct version before installing.
-- **Electron on headless Linux**: The dbus errors (`Failed to connect to the bus`) are expected and harmless in a headless/cloud environment. The app still runs fine with `$DISPLAY` set (e.g., `:1` via Xvfb/VNC).
-- **`pnpm run lint` race condition**: If `pnpm run uv:download` was recently run, ESLint may fail with `ENOENT: no such file or directory, scandir '/workspace/temp_uv_extract'` because the temp directory was created and removed during download. Simply re-run lint after the download script finishes.
-- **Build scripts warning**: `pnpm install` may warn about ignored build scripts for `@discordjs/opus` and `koffi`. These are optional messaging-channel dependencies and the warnings are safe to ignore.
-- **`pnpm run init`**: This is a convenience script that runs `pnpm install` followed by `pnpm run uv:download`. Either run `pnpm run init` or run the two steps separately.
-- **Gateway startup**: When running `pnpm dev`, the OpenClaw Gateway process starts automatically on port 18789. It takes ~10-30 seconds to become ready. Gateway readiness is not required for UI development—the app functions without it (shows "connecting" state).
-- **No database**: The app uses `electron-store` (JSON files) and OS keychain. No database setup is needed.
-- **AI Provider keys**: Actual AI chat requires at least one provider API key configured via Settings > AI Providers. The app is fully navigable and testable without keys.
-- **Token usage history implementation**: Dashboard token usage history is not parsed from console logs. It reads OpenClaw session transcript `.jsonl` files under the local OpenClaw config directory, scans both configured agents and any runtime agent directories found on disk, and treats normal, `.deleted.jsonl`, and `.jsonl.reset.*` transcripts as valid history sources. It extracts assistant/tool usage records with `message.usage` and aggregates fields such as input/output/cache/total tokens and cost from those structured records.
-- **Models page aggregation**: The 7-day/30-day filters are relative rolling windows, not calendar-month buckets. When grouped by time, the chart should keep all day buckets in the selected window; only model grouping is intentionally capped to the top entries.
-- **OpenClaw Doctor in UI**: In Settings > Advanced > Developer, the app exposes both `Run Doctor` (`openclaw doctor --json`) and `Run Doctor Fix` (`openclaw doctor --fix --yes --non-interactive`) through the host-api. Renderer code should call the host route, not spawn CLI processes directly.
-- **UI change validation**: Any user-visible UI change should include or update an Electron E2E spec in the same PR so the interaction is covered by Playwright.
-- **Renderer/Main API boundary (important)**:
-  - Renderer must use `src/lib/host-api.ts` and `src/lib/api-client.ts` as the single entry for backend calls.
-  - Do not add new direct `window.electron.ipcRenderer.invoke(...)` calls in pages/components; expose them through host-api/api-client instead.
-  - Do not call Gateway HTTP endpoints directly from renderer (`fetch('http://127.0.0.1:18789/...')` etc.). Use Main-process proxy channels (`hostapi:fetch`, `gateway:httpProxy`) to avoid CORS/env drift.
-  - Transport policy is Main-owned and fixed as `WS -> HTTP -> IPC fallback`; renderer should not implement protocol switching UI/business logic.
-- **Comms-change checklist**: If your change touches communication paths (gateway events, runtime send/receive, delivery, or fallback), run `pnpm run comms:replay` and `pnpm run comms:compare` before pushing.
-- **Doc sync rule**: After any functional or architecture change, review `README.md`, `README.zh-CN.md`, and `README.ja-JP.md` for required updates; if behavior/flows/interfaces changed, update docs in the same PR/commit.
+### Vitest
+
+- Script is `pnpm test`, which expands to `vitest run`.
+- Vitest config lives in `vitest.config.ts`; test files are `tests/unit/**/*.{test,spec}.{ts,tsx}` and run in `jsdom` with `tests/setup.ts`.
+- Pass extra args through `pnpm` with `--`.
+
+```bash
+# one test file
+pnpm test -- tests/unit/api-client.test.ts
+
+# one test by name
+pnpm test -- -t "returns user-facing message for permission error"
+
+# one file plus one named test
+pnpm test -- tests/unit/api-client.test.ts -t "returns user-facing message for permission error"
+
+# one file at a line number (supported by Vitest)
+pnpm test -- tests/unit/api-client.test.ts:66
+```
+
+### Playwright
+
+- Script is `pnpm run test:e2e`, which expands to `pnpm run build:vite && playwright test`.
+- Playwright config lives in `playwright.config.ts`; specs live in `tests/e2e/`.
+- Extra args can be forwarded with `--`; this still runs the renderer build first.
+
+```bash
+# one spec file
+pnpm run test:e2e -- tests/e2e/app-smoke.spec.ts
+
+# one test by title grep
+pnpm run test:e2e -- -g "shows the setup wizard on a fresh profile"
+
+# one spec file plus one named test
+pnpm run test:e2e -- tests/e2e/app-smoke.spec.ts -g "can skip setup"
+
+# one spec at a line number
+pnpm run test:e2e -- tests/e2e/app-smoke.spec.ts:10
+```
+
+- If you already built `dist/` and want to skip the build step during iteration, use Playwright directly: `pnpm exec playwright test tests/e2e/app-smoke.spec.ts -g "..."`.
+
+## Repo Structure
+
+- `src/`: renderer React app.
+- `src/lib/api-client.ts` and `src/lib/host-api.ts`: the renderer's transport and host API boundary.
+- `src/stores/`: Zustand stores and store action modules.
+- `electron/`: Electron main-process code, gateway orchestration, IPC, services.
+- `tests/unit/`: Vitest unit and integration-style tests.
+- `tests/e2e/`: Playwright Electron smoke and workflow coverage.
+- `scripts/`: packaging, bundling, comms replay, and utility scripts.
+
+## Hard Architectural Rules
+
+- Renderer code must go through `src/lib/host-api.ts` and `src/lib/api-client.ts` for backend calls.
+- Do not add new direct `window.electron.ipcRenderer.invoke(...)` calls inside renderer pages/components; ESLint explicitly forbids this in `eslint.config.mjs`.
+- Do not call local gateway/host HTTP endpoints directly from renderer with `fetch('http://127.0.0.1...')` or `fetch('http://localhost...')`; route through main-process proxies.
+- Keep transport ownership in main/api-client. Renderer should not invent protocol switching logic.
+- For OpenClaw Doctor actions, call the host route exposed by main; do not spawn CLI processes from the renderer.
+
+## Code Style
+
+### Imports
+
+- Use ES modules, semicolons, and single quotes.
+- Typical import order is: external packages, then `@/` aliases, then same-folder relative imports.
+- Use path aliases from `tsconfig.json`: `@/*` for `src/*` and `@electron/*` for `electron/*`.
+- Use `import type` / inline `type` imports for type-only usage when practical.
+- Keep same-folder stylesheet/bootstrap imports relative, e.g. `./i18n`, `./styles/globals.css` in `src/main.tsx`.
+
+### Formatting
+
+- Follow the existing ESLint-driven style: 2-space indentation, trailing semicolons, concise object/property alignment.
+- `pnpm lint` runs `eslint . --fix`; do not hand-format against the codebase style.
+- Keep comments sparse. Existing code uses comments mainly for boundary explanations, fallback rationale, or test setup notes.
+
+### TypeScript
+
+- TypeScript is strict: `strict`, `noUnusedLocals`, `noUnusedParameters`, and `noFallthroughCasesInSwitch` are enabled.
+- Prefer explicit type aliases/interfaces for public shapes and store contracts.
+- Avoid `any`; ESLint warns on explicit `any`.
+- Do not use `@ts-ignore`, `@ts-expect-error`, or `as any`.
+- Use narrow unions for domain values (`'light' | 'dark' | 'system'`, etc.) and typed generics for API helpers.
+- Non-null assertions exist in a few places (`document.getElementById('root')!`) but should stay minimal and justified.
+
+### Naming
+
+- React components and exported UI helpers use PascalCase.
+- Hooks use `useX` naming.
+- Zustand stores follow `useXStore` naming.
+- Store state interfaces commonly end with `State`.
+- Utility modules and filenames are generally kebab-case or lower-case words; React route/page files often export named components plus `export default` at the bottom.
+- Keep domain wording consistent with the touched area (`ClawX`, `FreqClaw`, `lanfeng`, `workspacePersona`, etc.).
+
+## React / Renderer Conventions
+
+- Prefer function components with hooks; no class components were found.
+- Tailwind utility classes are the default styling approach, often composed with `cn()` from `src/lib/utils.ts`.
+- Shared UI primitives in `src/components/ui/` follow shadcn-style patterns; extend those instead of creating near-duplicates.
+- Use `data-testid` for user-visible flows that need E2E coverage.
+- If you make a user-visible UI change, add or update a Playwright spec in `tests/e2e/` in the same PR.
+
+## State and API Patterns
+
+- Zustand is the state layer; stores often expose state plus async actions together.
+- Persisted stores use `zustand/middleware` `persist` when needed.
+- Renderer-side HTTP access should use `hostApiFetch`; IPC-like calls should use `invokeIpc` / `invokeApi`.
+- Reuse existing error normalization utilities (`normalizeAppError`, `AppError`, `toUserMessage`) instead of inventing ad hoc error mapping.
+
+## Error Handling
+
+- Prefer explicit normalization and user-facing messages over raw thrown strings.
+- Empty `catch {}` is uncommon; when a catch intentionally ignores failures, leave a brief reason comment.
+- Fail open only when the surrounding code already follows that pattern (for example transport fallback or local persistence fallback).
+- Do not swallow transport, config, or permission errors silently in new code.
+
+## Testing Guidance
+
+- Unit tests use Vitest with `describe`/`it` and Testing Library where appropriate.
+- E2E tests use Playwright's Electron fixture in `tests/e2e/fixtures/electron.ts`; reuse it instead of spinning up Electron ad hoc.
+- For renderer/store tests, mock `window.electron` the same way `tests/setup.ts` does.
+- When changing communication paths (gateway events, runtime send/receive, delivery, fallback), run `pnpm run comms:replay` and `pnpm run comms:compare`.
+
+## Environment and Workflow Caveats
+
+- `pnpm run init` runs `pnpm install` and then `pnpm run uv:download`.
+- `pnpm lint` can briefly fail after `uv:download` with a temp-directory `ENOENT`; rerun lint after download completes.
+- `pnpm install` may warn about ignored build scripts for optional deps like `@discordjs/opus` and `koffi`; those warnings are expected.
+- In headless Linux environments, Electron dbus errors are expected; for E2E use a display server such as `xvfb-run -a pnpm run test:e2e`.
+- `pnpm dev` starts the gateway automatically, but UI work can proceed while it is still connecting.
+
+## Documentation Sync
+
+- After functional or architecture changes, review `README.md`, `README.zh-CN.md`, and `README.ja-JP.md`.
+- If behavior, workflows, settings, or UI changed, update the relevant docs in the same PR/commit.
+
+## Agent Checklist
+
+- Before editing: inspect nearby files and match local patterns.
+- Before claiming completion: run targeted tests/typecheck/lint as appropriate.
+- Before adding backend calls from renderer: verify the host-api/api-client path already exists or add it there first.
+- Before shipping UI changes: ensure Playwright coverage exists or add it.
+- Before touching comms flows: run the comms replay/compare commands.

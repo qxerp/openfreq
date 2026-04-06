@@ -21,6 +21,24 @@
         "disableVisible": "Disable Visible",
         "installSkill": "Install Skills"
     },
+    "bundles": {
+        "title": "FreqClaw Research Bundles",
+        "subtitle": "Enable pre-grouped research workflows instead of toggling skills one by one.",
+        "recommended": "Recommended",
+        "enabledProgress": "{{enabled}}/{{total}} enabled",
+        "enable": "Enable Bundle",
+        "use": "Use Bundle"
+    },
+    "researchMode": {
+        "eyebrow": "FreqClaw Research Desk",
+        "title": "Focus the workspace on research bundles and analyst workflows.",
+        "subtitle": "Generic marketplace and low-level management controls are hidden in this mode. Use the recommended bundles above, then fine-tune individual skills below if needed.",
+        "statsBundles": "Bundles",
+        "statsVisible": "Visible skills",
+        "statsEnabled": "Enabled now",
+        "preinstalled": "Preinstalled",
+        "noSkills": "No research skills are available in the current workspace."
+    },
     "noSkills": "No skills found",
     "noSkillsSearch": "Try a different search term",
     "noSkillsAvailable": "No skills available",
@@ -93,7 +111,12 @@
         "noBatchDisableTargets": "All visible skills are already disabled.",
         "batchEnabled": "{{count}} skills enabled.",
         "batchDisabled": "{{count}} skills disabled.",
-        "batchPartial": "Updated {{success}} / {{total}} skills. Some items failed."
+        "batchPartial": "Updated {{success}} / {{total}} skills. Some items failed.",
+        "bundleGatewayRequired": "Start the Gateway before enabling a bundle.",
+        "bundleNoMatches": "No available skills matched this bundle yet.",
+        "bundleAlreadyEnabled": "All bundle skills are already enabled.",
+        "bundleEnabled": "{{count}} bundle skills enabled.",
+        "bundlePartial": "Enabled {{success}} / {{total}} bundle skills."
     },
     "marketplace": {
         "title": "Marketplace",

@@ -21,20 +21,37 @@ import {
   Copy,
 } from 'lucide-react';
 import { TitleBar } from '@/components/layout/TitleBar';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { WindConfigPanel } from '@/components/wind/WindConfigPanel';
+import { ChannelConfigModal } from '@/components/channels/ChannelConfigModal';
 import { useGatewayStore } from '@/stores/gateway';
 import { useSettingsStore } from '@/stores/settings';
+import { useChannelsStore } from '@/stores/channels';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { SUPPORTED_LANGUAGES } from '@/i18n';
 import { toast } from 'sonner';
-import { invokeIpc } from '@/lib/api-client';
+import { invokeIpc, toUserMessage } from '@/lib/api-client';
 import { hostApiFetch } from '@/lib/host-api';
 import { subscribeHostEvent } from '@/lib/host-events';
+import { getWorkspacePersonaContextSummary } from '@/lib/workspace-persona';
+
+type SkillBundleManifest = {
+  id: string;
+  name: string;
+  nameZh: string;
+  description: string;
+  descriptionZh: string;
+  icon: string;
+  skills: string[];
+  recommended?: boolean;
+};
+
 interface SetupStep {
   id: string;
   title: string;
@@ -321,52 +338,229 @@ export function Setup() {
 
 function WelcomeContent() {
   const { t } = useTranslation(['setup', 'settings']);
-  const { language, setLanguage } = useSettingsStore();
+  const { language, setLanguage, workspacePersona, setWorkspacePersona } = useSettingsStore();
+  const { channels, fetchChannels } = useChannelsStore();
+  const workspacePersonaSummary = getWorkspacePersonaContextSummary(workspacePersona);
+  const [skillBundles, setSkillBundles] = useState<SkillBundleManifest[]>([]);
+  const [wechatModalOpen, setWechatModalOpen] = useState(false);
+  const configuredTypes = useMemo(
+    () => Array.from(new Set((channels || []).map((channel) => channel.type))),
+    [channels],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const result = await hostApiFetch<{ bundles?: SkillBundleManifest[] }>('/api/skills/bundles-manifest');
+        if (!cancelled) {
+          setSkillBundles(Array.isArray(result.bundles) ? result.bundles.filter((bundle) => bundle.recommended) : []);
+        }
+      } catch {
+        if (!cancelled) {
+          setSkillBundles([]);
+        }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    void fetchChannels().catch(() => {});
+  }, [fetchChannels]);
 
   return (
-    <div data-testid="setup-welcome-step" className="text-center space-y-4">
-      <div className="mb-4 flex justify-center">
-        <img src={clawxIcon} alt="ClawX" className="h-16 w-16" />
-      </div>
-      <h2 className="text-xl font-semibold">{t('welcome.title')}</h2>
-      <p className="text-muted-foreground">
-        {t('welcome.description')}
-      </p>
+    <>
+      <div data-testid="setup-welcome-step" className="text-center space-y-4">
+        <div className="mb-4 flex justify-center">
+          <img src={clawxIcon} alt="FreqClaw" className="h-16 w-16" />
+        </div>
+        <h2 className="text-xl font-semibold">{t('welcome.title')}</h2>
+        <p className="text-muted-foreground">
+          {t('welcome.description')}
+        </p>
 
-      {/* Language Selector */}
-      <div className="flex justify-center gap-2 py-2">
-        {SUPPORTED_LANGUAGES.map((lang) => (
-          <Button
-            key={lang.code}
-            variant={language === lang.code ? 'secondary' : 'ghost'}
-            size="sm"
-            onClick={() => setLanguage(lang.code)}
-            className="h-7 text-xs"
+        {/* Language Selector */}
+        <div className="flex justify-center gap-2 py-2">
+          {SUPPORTED_LANGUAGES.map((lang) => (
+            <Button
+              key={lang.code}
+              variant={language === lang.code ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => setLanguage(lang.code)}
+              className="h-7 text-xs"
+            >
+              {lang.label}
+            </Button>
+          ))}
+        </div>
+
+        <div className="space-y-3 pt-2 text-left" data-testid="setup-workspace-persona-section">
+          <Label className="text-[15px] font-medium text-foreground/80">
+            {t('settings:appearance.workspacePersona', { defaultValue: 'Workspace Persona' })}
+          </Label>
+          <p className="text-[13px] text-muted-foreground">
+            {t('settings:appearance.workspacePersonaDesc', { defaultValue: 'Choose which bundled persona files are merged into the OpenClaw workspace bootstrap files.' })}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant={workspacePersona === 'clawx' ? 'secondary' : 'outline'}
+              size="sm"
+              onClick={() => setWorkspacePersona('clawx')}
+              data-testid="setup-workspace-persona-clawx"
+              className={cn(
+                'rounded-full px-4 h-9 border-black/10 dark:border-white/10',
+                workspacePersona === 'clawx'
+                  ? 'bg-black/5 dark:bg-white/10 text-foreground'
+                  : 'bg-transparent text-muted-foreground hover:bg-black/5 dark:hover:bg-white/5'
+              )}
+            >
+              {t('settings:appearance.workspacePersonaClawx', { defaultValue: 'Classic' })}
+            </Button>
+            <Button
+              variant={workspacePersona === 'freq-claw' ? 'secondary' : 'outline'}
+              size="sm"
+              onClick={() => setWorkspacePersona('freq-claw')}
+              data-testid="setup-workspace-persona-freq-claw"
+              className={cn(
+                'rounded-full px-4 h-9 border-black/10 dark:border-white/10',
+                workspacePersona === 'freq-claw'
+                  ? 'bg-black/5 dark:bg-white/10 text-foreground'
+                  : 'bg-transparent text-muted-foreground hover:bg-black/5 dark:hover:bg-white/5'
+              )}
+            >
+              {t('settings:appearance.workspacePersonaFreqClaw', { defaultValue: 'FreqClaw Research' })}
+            </Button>
+          </div>
+          <div
+            data-testid="setup-workspace-persona-active"
+            className="rounded-2xl border border-black/10 bg-black/5 p-4 text-[13px] text-muted-foreground dark:border-white/10 dark:bg-white/5"
           >
-            {lang.label}
-          </Button>
-        ))}
+            <p className="font-medium text-foreground">
+              {t('settings:appearance.workspacePersonaActive', { defaultValue: 'Current mode' })}: {' '}
+              {workspacePersona === 'freq-claw'
+                ? t('settings:appearance.workspacePersonaFreqClaw', { defaultValue: 'FreqClaw Research' })
+                : t('settings:appearance.workspacePersonaClawx', { defaultValue: 'Classic' })}
+            </p>
+            <p className="mt-1">
+              {t('settings:appearance.workspacePersonaContextFiles', { defaultValue: 'Loaded context files' })}: {' '}
+              <span className="font-mono text-foreground/80">{workspacePersonaSummary}</span>
+            </p>
+          </div>
+        </div>
+
+        {workspacePersona === 'freq-claw' && skillBundles.length > 0 && (
+          <div data-testid="setup-lanfeng-bundles-section" className="space-y-3 pt-2 text-left">
+            <Label className="text-[15px] font-medium text-foreground/80">
+              {t('welcome.lanfengBundlesTitle', { defaultValue: 'FreqClaw Research Bundles' })}
+            </Label>
+            <p className="text-[13px] text-muted-foreground">
+              {t('welcome.lanfengBundlesDesc', { defaultValue: 'FreqClaw Research mode starts from pre-grouped research workflows so you can enable market, stock, and trading analysis faster after setup.' })}
+            </p>
+            <div className="grid gap-3 md:grid-cols-2">
+              {skillBundles.map((bundle) => (
+                <div
+                  key={bundle.id}
+                  data-testid={`setup-lanfeng-bundle-${bundle.id}`}
+                  className="rounded-2xl border border-black/10 bg-black/5 p-4 dark:border-white/10 dark:bg-white/5"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-lg shadow-sm dark:bg-card">
+                      {bundle.icon}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <p className="text-[14px] font-semibold text-foreground">
+                          {language.startsWith('zh') ? bundle.nameZh || bundle.name : bundle.name}
+                        </p>
+                        {bundle.recommended && (
+                          <Badge variant="secondary" className="rounded-full px-2 py-0 text-[10px]">
+                            {t('welcome.lanfengBundlesRecommended', { defaultValue: 'Recommended' })}
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="mt-1 text-[12px] text-muted-foreground">
+                        {language.startsWith('zh') ? bundle.descriptionZh || bundle.description : bundle.description}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {workspacePersona === 'freq-claw' && (
+          <div data-testid="setup-wechat-quick-connect-section" className="space-y-3 pt-2 text-left">
+            <Label className="text-[15px] font-medium text-foreground/80">
+              {t('welcome.wechatQuickConnectTitle', { defaultValue: 'Bind WeChat by QR Code' })}
+            </Label>
+            <div className="rounded-2xl border border-black/10 bg-black/5 p-4 dark:border-white/10 dark:bg-white/5">
+              <p className="text-[13px] text-muted-foreground">
+                {t('welcome.wechatQuickConnectDesc', { defaultValue: 'FreqClaw Research can preinstall the official WeChat plugin and start the QR binding flow for you. The user only needs to scan and confirm on the phone.' })}
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Badge variant="secondary" className="rounded-full px-2.5 py-0.5 text-[10px]">
+                  {t('welcome.wechatQuickConnectBadge', { defaultValue: 'Official plugin' })}
+                </Badge>
+                <Badge variant="outline" className="rounded-full px-2.5 py-0.5 text-[10px]">
+                  {t('welcome.wechatChannelName')}
+                </Badge>
+              </div>
+              <Button
+                type="button"
+                data-testid="setup-wechat-quick-connect-button"
+                className="mt-4 rounded-full"
+                onClick={() => setWechatModalOpen(true)}
+              >
+                {t('welcome.wechatQuickConnectAction', { defaultValue: 'Scan and Bind WeChat' })}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <ul className="text-left space-y-2 text-muted-foreground pt-2">
+          <li className="flex items-center gap-2">
+            <CheckCircle2 className="h-5 w-5 text-green-400" />
+            {t('welcome.features.noCommand')}
+          </li>
+          <li className="flex items-center gap-2">
+            <CheckCircle2 className="h-5 w-5 text-green-400" />
+            {t('welcome.features.modernUI')}
+          </li>
+          <li className="flex items-center gap-2">
+            <CheckCircle2 className="h-5 w-5 text-green-400" />
+            {t('welcome.features.bundles')}
+          </li>
+          <li className="flex items-center gap-2">
+            <CheckCircle2 className="h-5 w-5 text-green-400" />
+            {t('welcome.features.crossPlatform')}
+          </li>
+        </ul>
+
+        <div className="pt-6 text-left">
+          <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 p-5">
+            <WindConfigPanel
+              testIdPrefix="setup-wind"
+              title={t('settings:developer.windConfig')}
+              description={t('settings:developer.windConfigDesc')}
+            />
+          </div>
+        </div>
       </div>
 
-      <ul className="text-left space-y-2 text-muted-foreground pt-2">
-        <li className="flex items-center gap-2">
-          <CheckCircle2 className="h-5 w-5 text-green-400" />
-          {t('welcome.features.noCommand')}
-        </li>
-        <li className="flex items-center gap-2">
-          <CheckCircle2 className="h-5 w-5 text-green-400" />
-          {t('welcome.features.modernUI')}
-        </li>
-        <li className="flex items-center gap-2">
-          <CheckCircle2 className="h-5 w-5 text-green-400" />
-          {t('welcome.features.bundles')}
-        </li>
-        <li className="flex items-center gap-2">
-          <CheckCircle2 className="h-5 w-5 text-green-400" />
-          {t('welcome.features.crossPlatform')}
-        </li>
-      </ul>
-    </div>
+      {wechatModalOpen && (
+        <ChannelConfigModal
+          initialSelectedType="wechat"
+          configuredTypes={configuredTypes}
+          showChannelName={false}
+          onClose={() => setWechatModalOpen(false)}
+          onChannelSaved={async () => {
+            await fetchChannels();
+          }}
+        />
+      )}
+    </>
   );
 }
 
@@ -375,9 +569,10 @@ interface RuntimeContentProps {
 }
 
 function RuntimeContent({ onStatusChange }: RuntimeContentProps) {
-  const { t } = useTranslation('setup');
+  const { t } = useTranslation(['setup', 'settings']);
   const gatewayStatus = useGatewayStore((state) => state.status);
   const startGateway = useGatewayStore((state) => state.start);
+  const gatewayLastError = useGatewayStore((state) => state.lastError);
 
   const [checks, setChecks] = useState({
     nodejs: { status: 'checking' as 'checking' | 'success' | 'error', message: '' },
@@ -387,7 +582,54 @@ function RuntimeContent({ onStatusChange }: RuntimeContentProps) {
   const [showLogs, setShowLogs] = useState(false);
   const [logContent, setLogContent] = useState('');
   const [openclawDir, setOpenclawDir] = useState('');
+  const [doctorRunningMode, setDoctorRunningMode] = useState<'diagnose' | 'fix' | null>(null);
+  const [doctorResult, setDoctorResult] = useState<{
+    mode: 'diagnose' | 'fix';
+    success: boolean;
+    exitCode: number | null;
+    stdout: string;
+    stderr: string;
+    command: string;
+    cwd: string;
+    durationMs: number;
+    timedOut?: boolean;
+    error?: string;
+  } | null>(null);
   const gatewayTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const describeGatewayStatus = useCallback((status: typeof gatewayStatus) => {
+    if (status.state === 'running') {
+      return {
+        status: 'success' as const,
+        message: t('runtime.status.gatewayRunning', {
+          defaultValue: 'Running on port {{port}}',
+          port: status.port,
+        }),
+      };
+    }
+
+    if (status.state === 'starting' || status.state === 'reconnecting') {
+      return {
+        status: 'checking' as const,
+        message: status.state === 'reconnecting'
+          ? 'Reconnecting to Gateway...'
+          : 'Starting Gateway...',
+      };
+    }
+
+    const errorMessage = status.error || gatewayLastError;
+    if (status.state === 'error') {
+      return {
+        status: 'error' as const,
+        message: errorMessage || t('runtime.status.error', { defaultValue: 'Failed' }),
+      };
+    }
+
+    return {
+      status: 'error' as const,
+      message: errorMessage || 'Gateway is not running',
+    };
+  }, [gatewayLastError, t]);
 
   const runChecks = useCallback(async () => {
     // Reset checks
@@ -397,7 +639,7 @@ function RuntimeContent({ onStatusChange }: RuntimeContentProps) {
       gateway: { status: 'checking', message: '' },
     });
 
-    // Check Node.js — always available in Electron
+    // Check Node.js �?always available in Electron
     setChecks((prev) => ({
       ...prev,
       nodejs: { status: 'success', message: t('runtime.status.success') },
@@ -447,7 +689,7 @@ function RuntimeContent({ onStatusChange }: RuntimeContentProps) {
       }));
     }
 
-    // Check Gateway — read directly from store to avoid stale closure
+    // Check Gateway �?read directly from store to avoid stale closure
     // Don't immediately report error; gateway may still be initializing
     const currentGateway = useGatewayStore.getState().status;
     if (currentGateway.state === 'running') {
@@ -462,7 +704,7 @@ function RuntimeContent({ onStatusChange }: RuntimeContentProps) {
       }));
     } else {
       // Gateway is 'stopped', 'starting', or 'reconnecting'
-      // Keep as 'checking' — the dedicated useEffect will update when status changes
+      // Keep as 'checking' �?the dedicated useEffect will update when status changes
       setChecks((prev) => ({
         ...prev,
         gateway: {
@@ -487,26 +729,13 @@ function RuntimeContent({ onStatusChange }: RuntimeContentProps) {
 
   // Update gateway check when gateway status changes
   useEffect(() => {
-    if (gatewayStatus.state === 'running') {
-      setChecks((prev) => ({
-        ...prev,
-        gateway: { status: 'success', message: t('runtime.status.gatewayRunning', { port: gatewayStatus.port }) },
-      }));
-    } else if (gatewayStatus.state === 'error') {
-      setChecks((prev) => ({
-        ...prev,
-        gateway: { status: 'error', message: gatewayStatus.error || 'Failed to start' },
-      }));
-    } else if (gatewayStatus.state === 'starting' || gatewayStatus.state === 'reconnecting') {
-      setChecks((prev) => ({
-        ...prev,
-        gateway: { status: 'checking', message: 'Starting...' },
-      }));
-    }
-    // 'stopped' state: keep current check status (likely 'checking') to allow startup time
-  }, [gatewayStatus, t]);
+    setChecks((prev) => ({
+      ...prev,
+      gateway: describeGatewayStatus(gatewayStatus),
+    }));
+  }, [describeGatewayStatus, gatewayStatus]);
 
-  // Gateway startup timeout — show error only after giving enough time to initialize
+  // Gateway startup timeout �?show error only after giving enough time to initialize
   useEffect(() => {
     if (gatewayTimeoutRef.current) {
       clearTimeout(gatewayTimeoutRef.current);
@@ -514,7 +743,7 @@ function RuntimeContent({ onStatusChange }: RuntimeContentProps) {
     }
 
     // If gateway is already in a terminal state, no timeout needed
-    if (gatewayStatus.state === 'running' || gatewayStatus.state === 'error') {
+    if (gatewayStatus.state !== 'starting' && gatewayStatus.state !== 'reconnecting') {
       return;
     }
 
@@ -524,12 +753,12 @@ function RuntimeContent({ onStatusChange }: RuntimeContentProps) {
         if (prev.gateway.status === 'checking') {
           return {
             ...prev,
-            gateway: { status: 'error', message: 'Gateway startup timed out' },
+            gateway: { status: 'error', message: 'Gateway startup timed out. View logs or run OpenClaw Doctor.' },
           };
         }
         return prev;
       });
-    }, 600 * 1000); // 600 seconds — enough for gateway to fully initialize
+    }, 600 * 1000); // 600 seconds �?enough for gateway to fully initialize
 
     return () => {
       if (gatewayTimeoutRef.current) {
@@ -542,9 +771,56 @@ function RuntimeContent({ onStatusChange }: RuntimeContentProps) {
   const handleStartGateway = async () => {
     setChecks((prev) => ({
       ...prev,
-      gateway: { status: 'checking', message: 'Starting...' },
+      gateway: { status: 'checking', message: 'Starting Gateway...' },
     }));
-    await startGateway();
+    try {
+      await startGateway();
+    } catch (error) {
+      setChecks((prev) => ({
+        ...prev,
+        gateway: { status: 'error', message: toUserMessage(error) || String(error) },
+      }));
+    }
+  };
+
+  const handleRunDoctor = async (mode: 'diagnose' | 'fix') => {
+    setDoctorRunningMode(mode);
+    try {
+      const result = await hostApiFetch<{
+        mode: 'diagnose' | 'fix';
+        success: boolean;
+        exitCode: number | null;
+        stdout: string;
+        stderr: string;
+        command: string;
+        cwd: string;
+        durationMs: number;
+        timedOut?: boolean;
+        error?: string;
+      }>('/api/app/openclaw-doctor', {
+        method: 'POST',
+        body: JSON.stringify({ mode }),
+      });
+      setDoctorResult(result);
+      if (mode === 'fix' && result.success) {
+        await runChecks();
+      }
+    } catch (error) {
+      const message = toUserMessage(error) || String(error);
+      setDoctorResult({
+        mode,
+        success: false,
+        exitCode: null,
+        stdout: '',
+        stderr: '',
+        command: 'openclaw doctor',
+        cwd: '',
+        durationMs: 0,
+        error: message,
+      });
+    } finally {
+      setDoctorRunningMode(null);
+    }
   };
 
   const handleShowLogs = async () => {
@@ -569,6 +845,8 @@ function RuntimeContent({ onStatusChange }: RuntimeContentProps) {
     }
   };
 
+  const gatewayNeedsAction = gatewayStatus.state !== 'running';
+  const gatewayHasDiagnostics = checks.gateway.status === 'error' || doctorResult !== null;
   const ERROR_TRUNCATE_LEN = 30;
 
   const renderStatus = (status: 'checking' | 'success' | 'error', message: string) => {
@@ -647,8 +925,8 @@ function RuntimeContent({ onStatusChange }: RuntimeContentProps) {
         <div className="grid grid-cols-[1fr_auto] items-center gap-4 p-3 rounded-lg bg-muted/50">
           <div className="flex items-center gap-2 text-left">
             <span>{t('runtime.gateway')}</span>
-            {checks.gateway.status === 'error' && (
-              <Button variant="outline" size="sm" onClick={handleStartGateway}>
+            {gatewayNeedsAction && (
+              <Button data-testid="setup-runtime-start-gateway" variant="outline" size="sm" onClick={handleStartGateway}>
                 {t('runtime.startGateway')}
               </Button>
             )}
@@ -658,6 +936,44 @@ function RuntimeContent({ onStatusChange }: RuntimeContentProps) {
           </div>
         </div>
       </div>
+
+      {gatewayNeedsAction && (
+        <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-4">
+          <div className="flex items-start gap-2">
+            <AlertCircle className="h-5 w-5 text-amber-300 mt-0.5" />
+            <div className="min-w-0 flex-1 space-y-3">
+              <div>
+                <p className="font-medium text-amber-100">{t('runtime.gatewayNeedsManualConfirmation')}</p>
+                <p className="mt-1 text-sm text-amber-50/80">
+                  {t('runtime.gatewayManualHint')}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  data-testid="setup-runtime-run-doctor"
+                  variant="outline"
+                  size="sm"
+                  disabled={doctorRunningMode !== null}
+                  onClick={() => void handleRunDoctor('diagnose')}
+                >
+                  <RefreshCw className={`h-4 w-4 mr-2${doctorRunningMode === 'diagnose' ? ' animate-spin' : ''}`} />
+                  {t('settings:developer.runDoctor', { defaultValue: 'Run Doctor' })}
+                </Button>
+                <Button
+                  data-testid="setup-runtime-run-doctor-fix"
+                  variant="outline"
+                  size="sm"
+                  disabled={doctorRunningMode !== null}
+                  onClick={() => void handleRunDoctor('fix')}
+                >
+                  <RefreshCw className={`h-4 w-4 mr-2${doctorRunningMode === 'fix' ? ' animate-spin' : ''}`} />
+                  {t('settings:developer.runDoctorFix', { defaultValue: 'Run Doctor Fix' })}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {(checks.nodejs.status === 'error' || checks.openclaw.status === 'error') && (
         <div className="mt-4 p-4 rounded-lg bg-red-900/20 border border-red-500/20">
@@ -670,6 +986,29 @@ function RuntimeContent({ onStatusChange }: RuntimeContentProps) {
               </p>
             </div>
           </div>
+        </div>
+      )}
+
+      {gatewayHasDiagnostics && doctorResult && (
+        <div data-testid="setup-runtime-doctor-result" className="rounded-lg border border-border bg-black/30 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-foreground">
+                {doctorResult.mode === 'fix'
+                  ? t('settings:developer.runDoctorFix', { defaultValue: 'Run Doctor Fix' })
+                  : t('settings:developer.runDoctor', { defaultValue: 'Run Doctor' })}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {t('settings:developer.doctorExitCode', { defaultValue: 'Exit code' })}: {doctorResult.exitCode ?? 'null'}
+              </p>
+            </div>
+            <Badge variant={doctorResult.success ? 'secondary' : 'destructive'}>
+              {doctorResult.success ? t('runtime.doctorOk') : t('runtime.doctorIssue')}
+            </Badge>
+          </div>
+          <pre className="mt-3 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-black/50 p-3 text-xs text-slate-300 font-mono">
+            {doctorResult.stdout.trim() || doctorResult.stderr.trim() || doctorResult.error || '(empty)'}
+          </pre>
         </div>
       )}
 
@@ -1163,7 +1502,7 @@ function ProviderContent({
 
   return (
     <div className="space-y-6">
-      {/* Provider selector — dropdown */}
+      {/* Provider selector �?dropdown */}
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-3">
           <Label>{t('provider.label')}</Label>
@@ -1203,11 +1542,11 @@ function ProviderContent({
                   <span className="text-sm leading-none shrink-0">{selectedProviderData.icon}</span>
                 )
               ) : (
-                <span className="text-xs text-muted-foreground shrink-0">—</span>
+                <span className="text-xs text-muted-foreground shrink-0">-</span>
               )}
               <span className={cn('truncate text-left', !selectedProvider && 'text-muted-foreground')}>
                 {selectedProviderData
-                  ? `${selectedProviderData.id === 'custom' ? t('settings:aiProviders.custom') : selectedProviderData.name}${selectedProviderData.model ? ` — ${selectedProviderData.model}` : ''}`
+                  ? `${selectedProviderData.id === 'custom' ? t('settings:aiProviders.custom') : selectedProviderData.name}${selectedProviderData.model ? ` - ${selectedProviderData.model}` : ''}`
                   : t('provider.selectPlaceholder')}
               </span>
             </div>
@@ -1246,7 +1585,7 @@ function ProviderContent({
                       ) : (
                         <span className="text-sm leading-none shrink-0">{p.icon}</span>
                       )}
-                      <span className="truncate">{p.id === 'custom' ? t('settings:aiProviders.custom') : p.name}{p.model ? ` — ${p.model}` : ''}</span>
+                      <span className="truncate">{p.id === 'custom' ? t('settings:aiProviders.custom') : p.name}{p.model ? ` - ${p.model}` : ''}</span>
                     </div>
                     {isSelected && <Check className="h-4 w-4 text-primary shrink-0" />}
                   </button>
@@ -1479,7 +1818,7 @@ function ProviderContent({
             <div className="space-y-4 pt-2">
               <div className="rounded-lg bg-blue-500/10 border border-blue-500/20 p-4 text-center">
                 <p className="text-sm text-blue-200 mb-3 block">
-                  This provider requires signing in via your browser.
+                  {t('provider.oauthBrowserRequired')}
                 </p>
                 <Button
                   onClick={handleStartOAuth}
@@ -1487,9 +1826,9 @@ function ProviderContent({
                   className="w-full bg-blue-600 hover:bg-blue-700 text-white"
                 >
                   {oauthFlowing ? (
-                    <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Waiting...</>
+                    <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> {t('provider.oauthWaiting')}</>
                   ) : (
-                    'Login with Browser'
+                    t('provider.loginWithBrowser')
                   )}
                 </Button>
               </div>
@@ -1504,23 +1843,23 @@ function ProviderContent({
                     {oauthError ? (
                       <div className="text-red-400 space-y-2">
                         <XCircle className="h-8 w-8 mx-auto" />
-                        <p className="font-medium">Authentication Failed</p>
+                        <p className="font-medium">{t('provider.authFailed')}</p>
                         <p className="text-sm opacity-80">{oauthError}</p>
                         <Button variant="outline" size="sm" onClick={handleCancelOAuth} className="mt-2">
-                          Try Again
+                          {t('provider.tryAgain')}
                         </Button>
                       </div>
                     ) : !oauthData ? (
                       <div className="space-y-3 py-4">
                         <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />
-                        <p className="text-sm text-muted-foreground animate-pulse">Requesting secure login code...</p>
+                        <p className="text-sm text-muted-foreground animate-pulse">{t('provider.requestingCode')}</p>
                       </div>
                     ) : oauthData.mode === 'manual' ? (
                       <div className="space-y-4 w-full">
                         <div className="space-y-1">
-                          <h3 className="font-medium text-lg">Complete OpenAI Login</h3>
+                          <h3 className="font-medium text-lg">{t('provider.completeOpenAILogin')}</h3>
                           <p className="text-sm text-muted-foreground text-left mt-2">
-                            {oauthData.message || 'Open the authorization page, complete login, then paste the callback URL or code below.'}
+                            {oauthData.message || t('provider.oauthManualInstructions')}
                           </p>
                         </div>
 
@@ -1530,11 +1869,11 @@ function ProviderContent({
                           onClick={() => invokeIpc('shell:openExternal', oauthData.authorizationUrl)}
                         >
                           <ExternalLink className="h-4 w-4 mr-2" />
-                          Open Authorization Page
+                          {t('provider.openAuthPage')}
                         </Button>
 
                         <Input
-                          placeholder="Paste callback URL or code"
+                          placeholder={t('provider.callbackPlaceholder')}
                           value={manualCodeInput}
                           onChange={(e) => setManualCodeInput(e.target.value)}
                         />
@@ -1544,21 +1883,21 @@ function ProviderContent({
                           onClick={handleSubmitManualOAuthCode}
                           disabled={!manualCodeInput.trim()}
                         >
-                          Submit Code
+                          {t('provider.submitCode')}
                         </Button>
 
                         <Button variant="ghost" size="sm" className="w-full mt-2" onClick={handleCancelOAuth}>
-                          Cancel
+                          {t('provider.cancel')}
                         </Button>
                       </div>
                     ) : (
                       <div className="space-y-4 w-full">
                         <div className="space-y-1">
-                          <h3 className="font-medium text-lg">Approve Login</h3>
+                          <h3 className="font-medium text-lg">{t('provider.approveLogin')}</h3>
                           <div className="text-sm text-muted-foreground text-left mt-2 space-y-1">
-                            <p>1. Copy the authorization code below.</p>
-                            <p>2. Open the login page in your browser.</p>
-                            <p>3. Paste the code to approve access.</p>
+                            <p>{t('provider.step1CopyCode')}</p>
+                            <p>{t('provider.step2OpenLogin')}</p>
+                            <p>{t('provider.step3PasteCode')}</p>
                           </div>
                         </div>
 
@@ -1571,7 +1910,7 @@ function ProviderContent({
                             size="icon"
                             onClick={() => {
                               navigator.clipboard.writeText(oauthData.userCode);
-                              toast.success('Code copied to clipboard');
+                              toast.success(t('provider.codeCopied'));
                             }}
                           >
                             <Copy className="h-4 w-4" />
@@ -1584,16 +1923,16 @@ function ProviderContent({
                           onClick={() => invokeIpc('shell:openExternal', oauthData.verificationUri)}
                         >
                           <ExternalLink className="h-4 w-4 mr-2" />
-                          Open Login Page
+                          {t('provider.openLoginPage')}
                         </Button>
 
                         <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground pt-2">
                           <Loader2 className="h-3 w-3 animate-spin" />
-                          <span>Waiting for approval in browser...</span>
+                          <span>{t('provider.waitingForApproval')}</span>
                         </div>
 
                         <Button variant="ghost" size="sm" className="w-full mt-2" onClick={handleCancelOAuth}>
-                          Cancel
+                          {t('provider.cancel')}
                         </Button>
                       </div>
                     )}
@@ -1617,7 +1956,7 @@ function ProviderContent({
 
           {keyValid !== null && (
             <p className={cn('text-sm text-center', keyValid ? 'text-green-400' : 'text-red-400')}>
-              {keyValid ? `✓ ${t('provider.valid')}` : `✗ ${t('provider.invalid')}`}
+              {keyValid ? t('provider.valid') : t('provider.invalid')}
             </p>
           )}
 
@@ -1682,13 +2021,13 @@ function InstallingContent({ skills, onComplete, onSkip }: InstallingContentProp
           onComplete(skills.map(s => s.id));
         } else {
           setSkillStates(prev => prev.map(s => ({ ...s, status: 'failed' })));
-          setErrorMessage(result.error || 'Unknown error during installation');
-          toast.error('Environment setup failed');
+          setErrorMessage(result.error || t('installing.unknownError'));
+          toast.error(t('installing.envSetupFailed'));
         }
       } catch (err) {
         setSkillStates(prev => prev.map(s => ({ ...s, status: 'failed' })));
         setErrorMessage(String(err));
-        toast.error('Installation error');
+        toast.error(t('installing.installationError'));
       }
     };
 
@@ -1724,7 +2063,7 @@ function InstallingContent({ skills, onComplete, onSkip }: InstallingContentProp
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <div className="text-4xl mb-4">⚙️</div>
+        <div className="text-4xl mb-4">{t('installing.icon')}</div>
         <h2 className="text-xl font-semibold mb-2">{t('installing.title')}</h2>
         <p className="text-muted-foreground">
           {t('installing.subtitle')}
@@ -1799,7 +2138,7 @@ function InstallingContent({ skills, onComplete, onSkip }: InstallingContentProp
 
       {!errorMessage && (
         <p className="text-sm text-slate-400 text-center">
-          {t('installing.wait')}
+          {t('installing.waitMessage')}
         </p>
       )}
       <div className="flex justify-end">
@@ -1841,7 +2180,7 @@ function CompleteContent({ selectedProvider, installedSkills }: CompleteContentP
         <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
           <span>{t('complete.provider')}</span>
           <span className="text-green-400">
-            {providerData ? <span className="flex items-center gap-1.5">{getProviderIconUrl(providerData.id) ? <img src={getProviderIconUrl(providerData.id)} alt={providerData.name} className={`h-4 w-4 inline-block ${shouldInvertInDark(providerData.id) ? 'dark:invert' : ''}`} /> : providerData.icon} {providerData.id === 'custom' ? t('settings:aiProviders.custom') : providerData.name}</span> : '—'}
+            {providerData ? <span className="flex items-center gap-1.5">{getProviderIconUrl(providerData.id) ? <img src={getProviderIconUrl(providerData.id)} alt={providerData.name} className={`h-4 w-4 inline-block ${shouldInvertInDark(providerData.id) ? 'dark:invert' : ''}`} /> : providerData.icon} {providerData.id === 'custom' ? t('settings:aiProviders.custom') : providerData.name}</span> : '-'}
           </span>
         </div>
         <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
@@ -1853,7 +2192,7 @@ function CompleteContent({ selectedProvider, installedSkills }: CompleteContentP
         <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
           <span>{t('complete.gateway')}</span>
           <span className={gatewayStatus.state === 'running' ? 'text-green-400' : 'text-yellow-400'}>
-            {gatewayStatus.state === 'running' ? `✓ ${t('complete.running')}` : gatewayStatus.state}
+            {gatewayStatus.state === 'running' ? t('complete.running') : gatewayStatus.state}
           </span>
         </div>
       </div>
@@ -1866,3 +2205,4 @@ function CompleteContent({ selectedProvider, installedSkills }: CompleteContentP
 }
 
 export default Setup;
+

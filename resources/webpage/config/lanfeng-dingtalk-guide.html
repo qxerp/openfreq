@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>鑫运小龙虾 接入钉钉教程</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --panel: rgba(255, 255, 255, 0.94);
+      --panel-strong: #ffffff;
+      --text: #143049;
+      --muted: #58718a;
+      --line: #d8e3ee;
+      --brand: #0d8dff;
+      --brand-deep: #0b6dcb;
+      --accent: #f57b21;
+      --warn: #b5651d;
+      --warn-bg: #fff6e8;
+      --good: #0d7f5f;
+      --good-bg: #ecfbf6;
+      --shadow: 0 24px 60px rgba(13, 52, 84, 0.12);
+      --radius: 24px;
+      --radius-sm: 16px;
+      --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+      --sans: "IBM Plex Sans", "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(13, 141, 255, 0.12), transparent 32%),
+        radial-gradient(circle at right 20%, rgba(245, 123, 33, 0.12), transparent 24%),
+        linear-gradient(180deg, #f7fbff 0%, var(--bg) 100%);
+      line-height: 1.7;
+    }
+
+    a {
+      color: var(--brand-deep);
+    }
+
+    code,
+    pre {
+      font-family: var(--mono);
+    }
+
+    .page {
+      width: min(1160px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 36px 0 64px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #0d2035 0%, #0f4f7a 45%, #f57b21 100%);
+      color: #f6fbff;
+      border-radius: 32px;
+      box-shadow: var(--shadow);
+      padding: 44px;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -80px -80px auto;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.18), transparent 70%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 13px;
+      letter-spacing: 0.04em;
+    }
+
+    h1 {
+      margin: 18px 0 14px;
+      font-size: clamp(32px, 5vw, 52px);
+      line-height: 1.1;
+    }
+
+    .hero p {
+      max-width: 860px;
+      margin: 0;
+      color: rgba(246, 251, 255, 0.9);
+      font-size: 17px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 24px;
+      align-items: end;
+      margin-top: 28px;
+    }
+
+    .hero-card,
+    .panel {
+      background: var(--panel);
+      border: 1px solid rgba(216, 227, 238, 0.9);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .hero-card {
+      color: #16334d;
+      padding: 22px 24px;
+    }
+
+    .hero-card h2 {
+      margin: 0 0 10px;
+      font-size: 18px;
+    }
+
+    .hero-card ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 24px;
+      margin-top: 24px;
+      align-items: start;
+    }
+
+    .toc {
+      position: sticky;
+      top: 18px;
+      padding: 22px;
+    }
+
+    .toc h2,
+    .content section h2 {
+      margin: 0 0 14px;
+      font-size: 20px;
+    }
+
+    .toc ol {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .toc li + li {
+      margin-top: 10px;
+    }
+
+    .toc a {
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .content {
+      display: grid;
+      gap: 24px;
+    }
+
+    .content section {
+      padding: 28px;
+    }
+
+    h3 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+
+    p,
+    li {
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    strong {
+      color: var(--text);
+    }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .grid.two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 18px;
+      background: var(--panel-strong);
+    }
+
+    .card h3,
+    .card h4 {
+      margin-top: 0;
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 16px;
+      padding: 18px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .step:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .step-index {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #dff1ff, #fff1e4);
+      color: var(--brand-deep);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .callout {
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      border: 1px solid transparent;
+      margin: 16px 0;
+    }
+
+    .callout.warn {
+      background: var(--warn-bg);
+      border-color: #f1d4ac;
+    }
+
+    .callout.good {
+      background: var(--good-bg);
+      border-color: #b9ead9;
+    }
+
+    .mini-title {
+      margin: 0 0 8px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--brand-deep);
+      font-weight: 700;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+      overflow: hidden;
+      border-radius: var(--radius-sm);
+    }
+
+    th,
+    td {
+      border: 1px solid var(--line);
+      padding: 12px 14px;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th {
+      background: #eef6fc;
+      color: var(--text);
+    }
+
+    .guide-figure {
+      margin-top: 12px;
+      margin-left: 0;
+    }
+
+    .guide-image {
+      display: block;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #ffffff 0%, #f5f9fd 100%);
+      min-height: 180px;
+      object-fit: cover;
+    }
+
+    .guide-caption {
+      margin: 8px 0 0;
+      font-size: 16px;
+      color: var(--muted);
+    }
+
+    .footer {
+      margin-top: 24px;
+      padding: 22px 28px;
+    }
+
+    .footer ul {
+      margin: 12px 0 0;
+      padding-left: 18px;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .pill-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .pill {
+      border-radius: 999px;
+      padding: 8px 12px;
+      background: #eef6ff;
+      border: 1px solid #d4e6f8;
+      color: #24557c;
+      font-size: 13px;
+    }
+
+    @media (max-width: 940px) {
+      .hero {
+        padding: 30px 24px;
+      }
+
+      .hero-grid,
+      .layout,
+      .grid.two {
+        grid-template-columns: 1fr;
+      }
+
+      .toc {
+        position: static;
+      }
+    }
+
+    .previewable-image {
+      cursor: zoom-in;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .previewable-image:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 16px 32px rgba(13, 52, 84, 0.12);
+      border-color: #b7cfe4 !important;
+    }
+
+    .image-lightbox {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      background: rgba(7, 18, 31, 0.78);
+      backdrop-filter: blur(10px);
+      z-index: 9999;
+    }
+
+    .image-lightbox.is-open {
+      display: flex;
+    }
+
+    .image-lightbox-inner {
+      position: relative;
+      max-width: min(92vw, 1400px);
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .image-lightbox img {
+      display: block;
+      max-width: 100%;
+      max-height: calc(92vh - 48px);
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.35);
+    }
+
+    .image-lightbox-caption {
+      max-width: min(92vw, 1000px);
+      text-align: center;
+      color: #eef6ff;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .image-lightbox-close {
+      position: absolute;
+      top: -10px;
+      right: -10px;
+      width: 40px;
+      height: 40px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      background: rgba(13, 32, 53, 0.8);
+      color: #eef6ff;
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="eyebrow">鑫运小龙虾 钉钉接入指南</div>
+      <h1>鑫运小龙虾 接入钉钉教程</h1>
+      <p>
+        按照这份教程操作后，你可以把 鑫运小龙虾 接入钉钉，让用户通过钉钉机器人和 鑫运小龙虾 对话。
+        整个流程分为两部分：先在钉钉开发者平台创建并配置机器人应用，再回到 鑫运小龙虾 填写
+        <code>Client ID</code> 和 <code>Client Secret</code> 完成连接。
+      </p>
+      <div class="hero-grid">
+        <div class="hero-card">
+          <h2>你需要准备</h2>
+          <ul>
+            <li>一个可登录的钉钉开发者平台管理员账号</li>
+            <li>一个新建的钉钉机器人应用</li>
+            <li>应用的 <code>Client ID</code> 和 <code>Client Secret</code></li>
+            <li>已经可用的 鑫运小龙虾 客户端或部署实例</li>
+          </ul>
+        </div>
+        <div class="hero-card">
+          <h2>接入完成后可验证</h2>
+          <ul>
+            <li>私聊机器人可以收到 鑫运小龙虾 回复</li>
+            <li>把机器人拉入群后，@ 机器人可以收到回复</li>
+            <li>鑫运小龙虾 的消息渠道页面可以看到钉钉连接已生效</li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="panel toc">
+        <h2>目录</h2>
+        <ol>
+          <li><a href="#prepare">准备事项</a></li>
+          <li><a href="#platform">钉钉开发者平台配置</a></li>
+          <li><a href="#windclaw">鑫运小龙虾 中接入钉钉</a></li>
+          <li><a href="#verify">如何验证是否接入成功</a></li>
+        </ol>
+      </aside>
+
+      <main class="content">
+        <section class="panel" id="prepare">
+          <h2>准备事项</h2>
+          <div class="grid two">
+            <article class="card">
+              <h3>开始前请确认</h3>
+              <ul>
+                <li>你有权限登录钉钉开发者平台并创建应用。</li>
+                <li>你有权限查看和管理钉钉应用信息。</li>
+                <li>你的 鑫运小龙虾 已经可以正常打开或访问。</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3>本教程会用到的内容</h3>
+              <ul>
+                <li><strong>创建机器人</strong></li>
+                <li><strong>凭证与基础信息</strong></li>
+                <li><strong>鑫运小龙虾 渠道配置</strong></li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="pill-list">
+            <span class="pill">钉钉开发者平台</span>
+            <span class="pill">Client ID / Secret</span>
+            <span class="pill">创建机器人</span>
+            <span class="pill">鑫运小龙虾 配置</span>
+          </div>
+        </section>
+
+        <section class="panel" id="platform">
+          <h2>钉钉开发者平台配置</h2>
+
+          <div class="step">
+            <div class="step-index">1</div>
+            <div>
+              <h3>创建钉钉机器人应用</h3>
+              <p>
+                进入
+                <a href="https://open-dev.dingtalk.com/" target="_blank" rel="noreferrer">钉钉开发者平台</a>，
+                使用有管理员权限的账号登录后，点击
+                <strong>创建应用</strong>，然后选择 <strong>创建机器人</strong>。
+              </p>
+              <p>
+                完成应用名称、应用描述、图标等必填项。应用名称建议直接使用
+                <code>鑫运小龙虾</code> 或带环境后缀的名称，例如 <code>鑫运小龙虾-Test</code>。
+              </p>
+              <figure class="guide-figure">
+                <figcaption class="guide-caption">a，创建应用</figcaption>
+                <img class="guide-image" src="./images/dingtalk-create-app.png" alt="钉钉创建应用与创建机器人页面截图" />
+                <br/>
+                <figcaption class="guide-caption">b，选择官方提供的一键创建</figcaption>
+                <img class="guide-image" src="./images/dingtalk-create-claw.png" alt="钉钉创建应用与创建机器人页面截图" />
+                <br/>
+                <figcaption class="guide-caption">c，设置你的助手名字（后续通过名字查找机器人）</figcaption>
+                <img class="guide-image" src="./images/dingtalk-create-bot.png" alt="钉钉创建应用与创建机器人页面截图" />                
+              </figure>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-index">2</div>
+            <div>
+              <h3>记录 Client ID 和 Client Secret</h3>
+              <p>
+                进入应用详情页后，打开 <strong>凭证与基础信息</strong>，复制并保存以下两项：
+              </p>
+              <ul>
+                <li><strong>Client ID</strong></li>
+                <li><strong>Client Secret</strong></li>
+              </ul>
+              <p>后面回到 鑫运小龙虾 时，需要把这两个值填写进去。</p>
+              <figure class="guide-figure">
+                <img class="guide-image" src="./images/dingtalk-client-id-secret.png" alt="钉钉凭证与基础信息页面截图" />
+              </figure>
+            </div>
+          </div>
+
+        </section>
+
+        <section class="panel" id="windclaw">
+          <h2>鑫运小龙虾 中接入钉钉</h2>
+          <div class="grid two">
+            <article class="card">
+              <h3>操作路径</h3>
+              <ol>
+                <li>打开 鑫运小龙虾。</li>
+                <li>进入 <strong>特性</strong> 页面。</li>
+                <li>选择 <strong>手机连接</strong>。</li>
+                <li>选择 <strong>钉钉</strong>。</li>
+                <li>填写 <code>Client ID</code>。</li>
+                <li>填写 <code>Client Secret</code>。</li>
+                <li>点击应用或保存，使配置生效。</li>
+              </ol>
+            </article>
+            <article class="card">
+              <h3>字段说明</h3>
+              <ul>
+                <li><strong>Client ID</strong>：从钉钉开发者平台的基础信息中复制。</li>
+                <li><strong>Client Secret</strong>：从钉钉开发者平台的基础信息中复制。</li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="callout warn">
+            <div class="mini-title">填写建议</div>
+            <p>
+              请直接复制钉钉后台中的原始值，不要手动改动或增加空格。如果已经保存但没有立即生效，
+              重新打开 鑫运小龙虾 后再进行测试即可。
+            </p>
+          </div>
+
+          <figure class="guide-figure">
+            <figcaption class="guide-caption">打开鑫运小龙虾进入特性页面</figcaption>
+            <img class="guide-image" src="./images/windclaw-page.png" alt="鑫运小龙虾特性配置页面" />
+            <br/>
+            <figcaption class="guide-caption">填写Client ID和Client Secret</figcaption>
+            <img class="guide-image" src="./images/windclaw-dingtalk-config.png" alt="鑫运小龙虾 钉钉渠道配置页面截图" />
+            <br/>
+          </figure>
+        </section>
+
+        <section class="panel" id="verify">
+          <h2>如何验证是否接入成功</h2>
+          <div class="grid two">
+            <article class="card">
+              <h3>验证方式一：私聊机器人</h3>
+              <ol>
+                <li>在钉钉中找到刚创建好的机器人。</li>
+                <li>向机器人发送一条测试消息，例如“你好”。</li>
+                <li>如果可以收到 鑫运小龙虾 的回复，说明基础接入成功。</li>
+              </ol>
+            </article>
+            <article class="card">
+              <h3>验证方式二：群聊 @ 机器人</h3>
+              <ol>
+                <li>把机器人添加到一个测试群。</li>
+                <li>在群里发送 <strong>@机器人 + 测试消息</strong>。</li>
+                <li>如果群里可以收到回复，说明群聊场景可用。</li>
+              </ol>
+            </article>
+          </div>
+
+          <div class="callout good">
+            <div class="mini-title">排查顺序</div>
+            <p>
+              建议先测私聊，再测群聊。如果两者都没有响应，优先检查
+              <code>Client ID</code> / <code>Client Secret</code> 是否填写正确。
+            </p>
+          </div>
+          <figure class="guide-figure">
+            
+            <div style="display: flex;">
+              <div style="margin-right: 20px;">
+                <figcaption class="guide-caption">在飞书搜索前面我们取的机器人名称</figcaption>
+                <img style="width: 375px;" class="guide-image" src="./images/dingtalk-test.png" alt="鑫运小龙虾特性配置页面" />
+              </div>
+              <div>
+                <figcaption class="guide-caption">打开钉钉机器人，即可指挥小虾干活。</figcaption>
+                <img style="width: 375px;" class="guide-image" src="./images/dingtalk-message.png" alt="鑫运小龙虾 钉钉渠道配置页面截图" />
+              </div>
+            </div>
+            <br/>
+            <br/>
+          </figure>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const images = document.querySelectorAll('img');
+      if (!images.length) return;
+
+      const lightbox = document.createElement('div');
+      lightbox.className = 'image-lightbox';
+      lightbox.setAttribute('aria-hidden', 'true');
+      lightbox.innerHTML = [
+        '<div class="image-lightbox-inner">',
+        '<button type="button" class="image-lightbox-close" aria-label="关闭预览">×</button>',
+        '<img alt="" />',
+        '<div class="image-lightbox-caption"></div>',
+        '</div>'
+      ].join('');
+
+      document.body.appendChild(lightbox);
+
+      const lightboxImage = lightbox.querySelector('img');
+      const caption = lightbox.querySelector('.image-lightbox-caption');
+      const closeButton = lightbox.querySelector('.image-lightbox-close');
+
+      function closeLightbox() {
+        lightbox.classList.remove('is-open');
+        lightbox.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+      }
+
+      images.forEach(function (img) {
+        img.classList.add('previewable-image');
+        img.setAttribute('title', '点击预览');
+
+        img.addEventListener('click', function () {
+          if (!lightboxImage) return;
+          lightboxImage.src = img.src;
+          lightboxImage.alt = img.alt || '';
+          if (caption) {
+            caption.textContent = img.alt || '';
+          }
+          lightbox.classList.add('is-open');
+          lightbox.setAttribute('aria-hidden', 'false');
+          document.body.style.overflow = 'hidden';
+        });
+      });
+
+      lightbox.addEventListener('click', function (event) {
+        if (event.target === lightbox) {
+          closeLightbox();
+        }
+      });
+
+      if (closeButton) {
+        closeButton.addEventListener('click', closeLightbox);
+      }
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && lightbox.classList.contains('is-open')) {
+          closeLightbox();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

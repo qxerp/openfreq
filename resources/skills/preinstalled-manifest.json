@@ -33,22 +33,6 @@
       "autoEnable": true
     },
     {
-      "slug": "find-skills",
-      "repo": "vercel-labs/skills",
-      "repoPath": "skills/find-skills",
-      "ref": "main",
-      "version": "main",
-      "autoEnable": true
-    },
-    {
-      "slug": "self-improving-agent",
-      "repo": "peterskoett/self-improving-agent",
-      "repoPath": ".",
-      "ref": "master",
-      "version": "main",
-      "autoEnable": true
-    },
-    {
       "slug": "tavily-search",
       "repo": "tavily-ai/skills",
       "repoPath": "skills/tavily-search",
@@ -62,6 +46,438 @@
       "repoPath": "skills/web-search",
       "ref": "main",
       "version": "main",
+      "autoEnable": true
+    },
+    {
+      "slug": "agentmail-1.1.1",
+      "localPath": "resources/preinstalled-skills-src/agentmail-1.1.1",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "auto-updater",
+      "localPath": "resources/preinstalled-skills-src/auto-updater",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "A股市场主线识别",
+      "localPath": "resources/preinstalled-skills-src/A股市场主线识别",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "chart-image-2.5.1",
+      "localPath": "resources/preinstalled-skills-src/chart-image-2.5.1",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "computer-use-1.2.1",
+      "localPath": "resources/preinstalled-skills-src/computer-use-1.2.1",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "daily-planner-1.0.0",
+      "localPath": "resources/preinstalled-skills-src/daily-planner-1.0.0",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "desktop-control-1.0.0",
+      "localPath": "resources/preinstalled-skills-src/desktop-control-1.0.0",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "elite-longterm-memory",
+      "localPath": "resources/preinstalled-skills-src/elite-longterm-memory",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "ems-sim-trading",
+      "localPath": "resources/preinstalled-skills-src/ems-sim-trading",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "excel-xlsx",
+      "localPath": "resources/preinstalled-skills-src/excel-xlsx",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "fast-browser-use-1.0.5",
+      "localPath": "resources/preinstalled-skills-src/fast-browser-use-1.0.5",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "file-search-1.0.0",
+      "localPath": "resources/preinstalled-skills-src/file-search-1.0.0",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "find-skills",
+      "localPath": "resources/preinstalled-skills-src/find-skills",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "github",
+      "localPath": "resources/preinstalled-skills-src/github",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "gog",
+      "localPath": "resources/preinstalled-skills-src/gog",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "humanizer",
+      "localPath": "resources/preinstalled-skills-src/humanizer",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "image-1.0.4",
+      "localPath": "resources/preinstalled-skills-src/image-1.0.4",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "imap-smtp-email",
+      "localPath": "resources/preinstalled-skills-src/imap-smtp-email",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "macro-analysis",
+      "localPath": "resources/preinstalled-skills-src/macro-analysis",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "markdown-converter-1.0.0",
+      "localPath": "resources/preinstalled-skills-src/markdown-converter-1.0.0",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "market-analysis",
+      "localPath": "resources/preinstalled-skills-src/market-analysis",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "mcporter",
+      "localPath": "resources/preinstalled-skills-src/mcporter",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "multi-search-engine",
+      "localPath": "resources/preinstalled-skills-src/multi-search-engine",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "n8n-workflow-automation-1.0.0",
+      "localPath": "resources/preinstalled-skills-src/n8n-workflow-automation-1.0.0",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "nano-pdf",
+      "localPath": "resources/preinstalled-skills-src/nano-pdf",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "ontology",
+      "localPath": "resources/preinstalled-skills-src/ontology",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "outlook-api-1.0.3",
+      "localPath": "resources/preinstalled-skills-src/outlook-api-1.0.3",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "pdf-0.1.0",
+      "localPath": "resources/preinstalled-skills-src/pdf-0.1.0",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "powerpoint-pptx",
+      "localPath": "resources/preinstalled-skills-src/powerpoint-pptx",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "proactive-agent",
+      "localPath": "resources/preinstalled-skills-src/proactive-agent",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "pua-debugging-pro",
+      "localPath": "resources/preinstalled-skills-src/pua-debugging-pro",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "self-improving",
+      "localPath": "resources/preinstalled-skills-src/self-improving",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "self-improving-agent",
+      "localPath": "resources/preinstalled-skills-src/self-improving-agent",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "skill-creator",
+      "localPath": "resources/preinstalled-skills-src/skill-creator",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "skill-vetter-1.0.0",
+      "localPath": "resources/preinstalled-skills-src/skill-vetter-1.0.0",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "sonoscli",
+      "localPath": "resources/preinstalled-skills-src/sonoscli",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "stock-analysis",
+      "localPath": "resources/preinstalled-skills-src/stock-analysis",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "summarize",
+      "localPath": "resources/preinstalled-skills-src/summarize",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "weather",
+      "localPath": "resources/preinstalled-skills-src/weather",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "windows-control-1.0.0",
+      "localPath": "resources/preinstalled-skills-src/windows-control-1.0.0",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "word-docx",
+      "localPath": "resources/preinstalled-skills-src/word-docx",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "专家访谈纪要提炼",
+      "localPath": "resources/preinstalled-skills-src/专家访谈纪要提炼",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "业绩预告博弈",
+      "localPath": "resources/preinstalled-skills-src/业绩预告博弈",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "个股投资逻辑研究",
+      "localPath": "resources/preinstalled-skills-src/个股投资逻辑研究",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "个股问答总控",
+      "localPath": "resources/preinstalled-skills-src/个股问答总控",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "买卖点交易计划",
+      "localPath": "resources/preinstalled-skills-src/买卖点交易计划",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "事件驱动短线催化",
+      "localPath": "resources/preinstalled-skills-src/事件驱动短线催化",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "产业链映射",
+      "localPath": "resources/preinstalled-skills-src/产业链映射",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "仓位决策",
+      "localPath": "resources/preinstalled-skills-src/仓位决策",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "估值与定价框架",
+      "localPath": "resources/preinstalled-skills-src/估值与定价框架",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "公司质地打分",
+      "localPath": "resources/preinstalled-skills-src/公司质地打分",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "公告与财报分析",
+      "localPath": "resources/preinstalled-skills-src/公告与财报分析",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "出海链投资",
+      "localPath": "resources/preinstalled-skills-src/出海链投资",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "分红与股东回报",
+      "localPath": "resources/preinstalled-skills-src/分红与股东回报",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "北向资金行为",
+      "localPath": "resources/preinstalled-skills-src/北向资金行为",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "反身性与泡沫识别",
+      "localPath": "resources/preinstalled-skills-src/反身性与泡沫识别",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "周期股景气拐点",
+      "localPath": "resources/preinstalled-skills-src/周期股景气拐点",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "基金重仓拥挤度",
+      "localPath": "resources/preinstalled-skills-src/基金重仓拥挤度",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "宏观行业个股传导",
+      "localPath": "resources/preinstalled-skills-src/宏观行业个股传导",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "市场风险雷达",
+      "localPath": "resources/preinstalled-skills-src/市场风险雷达",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "持仓体检风险管理",
+      "localPath": "resources/preinstalled-skills-src/持仓体检风险管理",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "政策解读受益映射",
+      "localPath": "resources/preinstalled-skills-src/政策解读受益映射",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "机构持仓股东分析",
+      "localPath": "resources/preinstalled-skills-src/机构持仓股东分析",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "板块比较",
+      "localPath": "resources/preinstalled-skills-src/板块比较",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "每日投研简报",
+      "localPath": "resources/preinstalled-skills-src/每日投研简报",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "涨停龙头博弈",
+      "localPath": "resources/preinstalled-skills-src/涨停龙头博弈",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "盘后复盘",
+      "localPath": "resources/preinstalled-skills-src/盘后复盘",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "研报共识分析",
+      "localPath": "resources/preinstalled-skills-src/研报共识分析",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "资金流成交结构",
+      "localPath": "resources/preinstalled-skills-src/资金流成交结构",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "题材周期持续性",
+      "localPath": "resources/preinstalled-skills-src/题材周期持续性",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "风格轮动",
+      "localPath": "resources/preinstalled-skills-src/风格轮动",
+      "version": "winclaw-local",
+      "autoEnable": true
+    },
+    {
+      "slug": "龙虎榜席位风格",
+      "localPath": "resources/preinstalled-skills-src/龙虎榜席位风格",
+      "version": "winclaw-local",
       "autoEnable": true
     }
   ]

@@ -10,9 +10,12 @@ import { join } from 'path';
 import { homedir } from 'os';
 import { logger } from './logger';
 import { getResourcesDir } from './paths';
+import { getSetting } from './store';
 
 const CLAWX_BEGIN = '<!-- clawx:begin -->';
 const CLAWX_END = '<!-- clawx:end -->';
+const CONTEXT_SUFFIXES = ['.clawx.md', '.lanfeng.md'] as const;
+export type WorkspacePersona = 'clawx' | 'lanfeng';
 
 // ── Helpers ──────────────────────────────────────────────────────
 
@@ -41,6 +44,12 @@ export function mergeClawXSection(existing: string, section: string): string {
     return existing.slice(0, beginIdx) + wrapped + existing.slice(endIdx + CLAWX_END.length);
   }
   return existing.trimEnd() + '\n\n' + wrapped + '\n';
+}
+
+export function getContextSuffixesForPersona(persona: WorkspacePersona): Array<typeof CONTEXT_SUFFIXES[number]> {
+  return persona === 'lanfeng'
+    ? ['.clawx.md', '.lanfeng.md']
+    : ['.clawx.md'];
 }
 
 // ── Workspace directory resolution ───────────────────────────────
@@ -142,7 +151,16 @@ export async function repairClawXOnlyBootstrapFiles(): Promise<void> {
  * already exist on disk.  Returns the number of target files that were
  * skipped because they don't exist yet.
  */
-async function mergeClawXContextOnce(): Promise<number> {
+async function getWorkspacePersona(): Promise<WorkspacePersona> {
+  try {
+    const persona = await getSetting('workspacePersona');
+    return persona === 'lanfeng' ? 'lanfeng' : 'clawx';
+  } catch {
+    return 'clawx';
+  }
+}
+
+async function mergeClawXContextOnce(persona: WorkspacePersona): Promise<number> {
   const contextDir = join(getResourcesDir(), 'context');
   if (!(await fileExists(contextDir))) {
     logger.debug('ClawX context directory not found, skipping context merge');
@@ -151,7 +169,17 @@ async function mergeClawXContextOnce(): Promise<number> {
 
   let files: string[];
   try {
-    files = (await readdir(contextDir)).filter((f) => f.endsWith('.clawx.md'));
+    const suffixes = getContextSuffixesForPersona(persona);
+    files = (await readdir(contextDir))
+      .filter((f) => suffixes.some((suffix) => f.endsWith(suffix)))
+      .sort((a, b) => {
+        const aIsWind = a.endsWith('.lanfeng.md');
+        const bIsWind = b.endsWith('.lanfeng.md');
+        if (aIsWind !== bIsWind) {
+          return aIsWind ? 1 : -1;
+        }
+        return a.localeCompare(b);
+      });
   } catch {
     return 0;
   }
@@ -163,7 +191,7 @@ async function mergeClawXContextOnce(): Promise<number> {
     await ensureDir(workspaceDir);
 
     for (const file of files) {
-      const targetName = file.replace('.clawx.md', '.md');
+      const targetName = CONTEXT_SUFFIXES.reduce((name, suffix) => name.replace(suffix, '.md'), file);
       const targetPath = join(workspaceDir, targetName);
 
       if (!(await fileExists(targetPath))) {
@@ -194,12 +222,14 @@ const MAX_RETRIES = 15;
  * bootstrap files.
  */
 export async function ensureClawXContext(): Promise<void> {
-  let skipped = await mergeClawXContextOnce();
+  const persona = await getWorkspacePersona();
+  logger.info(`Applying workspace persona: ${persona}`);
+  let skipped = await mergeClawXContextOnce(persona);
   if (skipped === 0) return;
 
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     await new Promise((r) => setTimeout(r, RETRY_INTERVAL_MS));
-    skipped = await mergeClawXContextOnce();
+    skipped = await mergeClawXContextOnce(persona);
     if (skipped === 0) {
       logger.info(`ClawX context merge completed after ${attempt} retry(ies)`);
       return;
@@ -209,3 +239,5 @@ export async function ensureClawXContext(): Promise<void> {
 
   logger.warn(`ClawX context merge: ${skipped} file(s) still missing after ${MAX_RETRIES} retries`);
 }
+
+

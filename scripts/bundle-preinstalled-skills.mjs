@@ -1,7 +1,7 @@
 #!/usr/bin/env zx
 
 import 'zx/globals';
-import { readFileSync, existsSync, mkdirSync, rmSync, cpSync, writeFileSync } from 'node:fs';
+import { readFileSync, existsSync, mkdirSync, rmSync, cpSync, writeFileSync, renameSync, readdirSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,7 +21,9 @@ function loadManifest() {
     throw new Error('Invalid preinstalled-skills manifest format');
   }
   for (const item of parsed.skills) {
-    if (!item.slug || !item.repo || !item.repoPath) {
+    const hasGitSource = Boolean(item.repo && item.repoPath);
+    const hasLocalSource = Boolean(item.localPath);
+    if (!item.slug || (!hasGitSource && !hasLocalSource)) {
       throw new Error(`Invalid manifest entry: ${JSON.stringify(item)}`);
     }
   }
@@ -31,6 +33,7 @@ function loadManifest() {
 function groupByRepoRef(entries) {
   const grouped = new Map();
   for (const entry of entries) {
+    if (!entry.repo || !entry.repoPath) continue;
     const ref = entry.ref || 'main';
     const key = `${entry.repo}#${ref}`;
     if (!grouped.has(key)) grouped.set(key, { repo: entry.repo, ref, entries: [] });
@@ -58,6 +61,23 @@ function shouldCopySkillFile(srcPath) {
   if (base === '.git') return false;
   if (base === '.subset.tar') return false;
   return true;
+}
+
+function ensureSkillManifestCase(skillDir) {
+  const uppercasePath = join(skillDir, 'SKILL.md');
+  const entry = readdirSync(skillDir, { withFileTypes: true }).find((item) =>
+    item.isFile() && item.name.toLowerCase() === 'skill.md'
+  );
+
+  if (entry && entry.name !== 'SKILL.md') {
+    const actualPath = join(skillDir, entry.name);
+    const tempPath = join(skillDir, '__tmp_skill_manifest__.md');
+    renameSync(actualPath, tempPath);
+    renameSync(tempPath, uppercasePath);
+  }
+  if (!existsSync(uppercasePath)) {
+    throw new Error(`Skill ${basename(skillDir)} is missing SKILL.md after copy`);
+  }
 }
 
 async function extractArchive(archiveFileName, cwd) {
@@ -109,6 +129,7 @@ if (process.env.SKIP_PREINSTALLED_SKILLS === '1') {
 }
 
 const manifestSkills = loadManifest();
+const localOnly = process.env.PREINSTALLED_LOCAL_ONLY === '1';
 
 rmSync(OUTPUT_ROOT, { recursive: true, force: true });
 mkdirSync(OUTPUT_ROOT, { recursive: true });
@@ -121,7 +142,7 @@ const lock = {
 };
 
 const groups = groupByRepoRef(manifestSkills);
-for (const group of groups) {
+for (const group of localOnly ? [] : groups) {
   const repoDir = join(TMP_ROOT, createRepoDirName(group.repo, group.ref));
   const sparsePaths = [...new Set(group.entries.map((entry) => entry.repoPath))];
 
@@ -160,6 +181,30 @@ for (const group of groups) {
 
     echo`   OK ${entry.slug}`;
   }
+}
+
+for (const entry of manifestSkills.filter((item) => item.localPath)) {
+  const sourceDir = join(ROOT, entry.localPath);
+  const targetDir = join(OUTPUT_ROOT, entry.slug);
+
+  if (!existsSync(sourceDir)) {
+    throw new Error(`Missing local skill source: ${entry.localPath}`);
+  }
+
+  rmSync(targetDir, { recursive: true, force: true });
+  cpSync(sourceDir, targetDir, { recursive: true, dereference: true, filter: shouldCopySkillFile });
+  ensureSkillManifestCase(targetDir);
+
+  const desiredVersion = (entry.version || 'local').trim() || 'local';
+  lock.skills.push({
+    slug: entry.slug,
+    version: desiredVersion,
+    source: 'local',
+    localPath: entry.localPath,
+    commit: 'local',
+  });
+
+  echo`   OK ${entry.slug} (local)`;
 }
 
 writeFileSync(join(OUTPUT_ROOT, '.preinstalled-lock.json'), `${JSON.stringify(lock, null, 2)}\n`, 'utf8');

@@ -1,0 +1,4 @@
+- 2026-04-06: Implemented managed file storage under `app.getPath('userData')/learning-materials/{uuid}/{original_filename}` to avoid renderer-owned paths.
+- 2026-04-06: Added `PUT /api/learning-materials/list` to align with settings store `setLearningMaterials` persistence pattern required by the plan task.
+- 2026-04-06: Kept the learning-content API shape as `GET /api/learning-materials/:id` to match the requested `getLearningMaterialContent(id)` host-api client and ChatInput learn-param flow.
+- 2026-04-06: Added a per-file `立即学习` action in FeaturePage that routes to `/chat?new=1&learn={id}` and intentionally only pre-fills input (no auto-send).

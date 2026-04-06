@@ -1,5 +1,6 @@
 import { invokeIpc } from '@/lib/api-client';
 import { useAgentsStore } from '@/stores/agents';
+import { useSettingsStore } from '@/stores/settings';
 import {
   clearErrorRecoveryTimer,
   clearHistoryPoll,
@@ -189,6 +190,7 @@ export function createRuntimeSendActions(set: ChatSet, get: ChatGet): Pick<Runti
         const CHAT_SEND_TIMEOUT_MS = 120_000;
 
         if (hasMedia) {
+          const { researchAssistantName, salutation } = useSettingsStore.getState();
           result = await invokeIpc(
             'chat:sendWithMedia',
             {
@@ -201,9 +203,14 @@ export function createRuntimeSendActions(set: ChatSet, get: ChatGet): Pick<Runti
                 mimeType: a.mimeType,
                 fileName: a.fileName,
               })),
+              metadata: {
+                researchAssistantName,
+                salutation,
+              },
             },
           ) as { success: boolean; result?: { runId?: string }; error?: string };
         } else {
+          const { researchAssistantName, salutation } = useSettingsStore.getState();
           result = await invokeIpc(
             'gateway:rpc',
             'chat.send',
@@ -212,6 +219,10 @@ export function createRuntimeSendActions(set: ChatSet, get: ChatGet): Pick<Runti
               message: trimmed,
               deliver: false,
               idempotencyKey,
+              metadata: {
+                researchAssistantName,
+                salutation,
+              },
             },
             CHAT_SEND_TIMEOUT_MS,
           ) as { success: boolean; result?: { runId?: string }; error?: string };

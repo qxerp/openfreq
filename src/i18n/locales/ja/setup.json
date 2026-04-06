@@ -1,152 +1,155 @@
 {
-    "steps": {
-        "welcome": {
-            "title": "ClawXへようこそ",
-            "description": "AIアシスタントの設定準備が整いました"
-        },
-        "runtime": {
-            "title": "環境チェック",
-            "description": "システム要件を確認中"
-        },
-        "provider": {
-            "title": "AIプロバイダー",
-            "description": "AIサービスを構成"
-        },
-        "channel": {
-            "title": "チャンネル接続",
-            "description": "メッセージングプラットフォームを接続（オプション）"
-        },
-        "installing": {
-            "title": "セットアップ中",
-            "description": "必須コンポーネントをインストール中"
-        },
-        "complete": {
-            "title": "完了！",
-            "description": "ClawXを使用する準備が整いました"
-        }
-    },
-    "welcome": {
-        "title": "ClawXへようこそ",
-        "description": "ClawXはOpenClawのグラフィカルインターフェースで、お気に入りのメッセージングプラットフォームでAIアシスタントを簡単に使用できます。",
-        "features": {
-            "noCommand": "コマンドライン不要",
-            "modernUI": "モダンで美しいインターフェース",
-            "bundles": "プリインストールされたスキルバンドル",
-            "crossPlatform": "クロスプラットフォーム対応"
-        }
-    },
-    "runtime": {
-        "title": "環境をチェック中",
-        "viewLogs": "ログを表示",
-        "recheck": "再チェック",
-        "nodejs": "Node.js ランタイム",
-        "openclaw": "OpenClaw パッケージ",
-        "gateway": "ゲートウェイサービス",
-        "startGateway": "ゲートウェイを起動",
-        "status": {
-            "checking": "確認中...",
-            "success": "Node.js は利用可能です",
-            "error": "失敗",
-            "gatewayRunning": "ポート {{port}} で実行中",
-            "packageReady": "OpenClaw パッケージ準備完了"
-        },
-        "issue": {
-            "title": "環境の問題が検出されました",
-            "desc": "OpenClawが正しくインストールされていることを確認してください。詳細はログを確認してください。"
-        },
-        "logs": {
-            "title": "アプリケーションログ",
-            "openFolder": "ログフォルダを開く",
-            "close": "閉じる",
-            "noLogs": "（ログはまだありません）"
-        }
-    },
-    "provider": {
-        "label": "モデルプロバイダー",
-        "selectPlaceholder": "プロバイダーを選択...",
-        "baseUrl": "ベース URL",
-        "modelId": "モデル ID",
-        "modelIdDesc": "プロバイダーのモデル識別子（例：deepseek-ai/DeepSeek-V3）",
-        "codePlanPreset": "Code Plan プリセット",
-        "codePlanMode": "Code Plan",
-        "useCodePlanPreset": "Ark Code Plan プリセットを使用",
-        "codePlanPresetDesc": "Code Plan は https://ark.cn-beijing.volces.com/api/coding/v3 と model ark-code-latest を使います。Code Plan 通信に /api/v3 を使わないでください。",
-        "codePlanDoc": "Code Plan ドキュメント",
-        "protocol": "プロトコル",
-        "protocols": {
-            "openaiCompletions": "OpenAI Completions",
-            "openaiResponses": "OpenAI Responses",
-            "anthropic": "Anthropic 互換"
-        },
-        "apiKey": "API キー",
-        "save": "保存",
-        "validateSave": "検証して保存",
-        "valid": "プロバイダーが正常に構成されました",
-        "invalid": "無効な API キー",
-        "storedLocally": "API キーはローカルマシンに保存されます。"
-    },
-    "channel": {
-        "title": "メッセージングチャンネルを接続",
-        "subtitle": "AIアシスタントを接続するプラットフォームを選択してください。チャンネルは後で設定で追加できます。",
-        "configure": "{{name}} を構成",
-        "howTo": "接続方法：",
-        "viewDocs": "ドキュメントを表示",
-        "validationError": "検証に失敗しました",
-        "connected": "{{name}} 接続済み",
-        "connectedDesc": "チャンネルが構成されました。ゲートウェイ起動時に接続されます。",
-        "configureAnother": "別のチャンネルを構成"
-    },
-    "installing": {
-        "title": "必須コンポーネントをインストール中",
-        "subtitle": "AIアシスタントに必要なツールをセットアップしています",
-        "progress": "進捗",
-        "status": {
-            "pending": "待機中",
-            "installing": "インストール中...",
-            "installed": "インストール済み",
-            "failed": "失敗"
-        },
-        "error": "セットアップエラー：",
-        "restart": "アプリを再起動してください",
-        "wait": "これには少し時間がかかる場合があります...",
-        "skip": "この手順をスキップ"
-    },
-    "complete": {
-        "title": "セットアップ完了！",
-        "subtitle": "ClawXの構成が完了し、使用準備が整いました。AIアシスタントとのチャットを開始できます。",
-        "provider": "AI プロバイダー",
-        "components": "コンポーネント",
-        "gateway": "ゲートウェイ",
-        "running": "実行中",
-        "footer": "設定でスキルをカスタマイズしたり、チャンネルを接続したりできます"
-    },
-    "nav": {
-        "next": "次へ",
-        "back": "戻る",
-        "skipStep": "この手順をスキップ",
-        "skipSetup": "セットアップをスキップ",
-        "getStarted": "始める"
-    },
-    "defaultSkills": {
-        "opencode": {
-            "name": "OpenCode",
-            "description": "AI コーディングアシスタントのバックエンド"
-        },
-        "python-env": {
-            "name": "Python 環境",
-            "description": "スキルのための Python ランタイム"
-        },
-        "code-assist": {
-            "name": "コードアシスト",
-            "description": "コードの分析と提案"
-        },
-        "file-tools": {
-            "name": "ファイルツール",
-            "description": "ファイルの操作と管理"
-        },
-        "terminal": {
-            "name": "ターミナル",
-            "description": "シェルコマンドの実行"
-        }
-    }
+    "steps":  {
+                  "welcome":  {
+                                  "title":  "Welcome to FreqClaw",
+                                  "description":  "Your AI assistant is ready to be configured"
+                              },
+                  "runtime":  {
+                                  "title":  "Environment Check",
+                                  "description":  "Verifying system requirements"
+                              },
+                  "provider":  {
+                                   "title":  "AI Provider",
+                                   "description":  "Configure your AI service"
+                               },
+                  "channel":  {
+                                  "title":  "Connect a Channel",
+                                  "description":  "Connect a messaging platform (optional)"
+                              },
+                  "installing":  {
+                                     "title":  "Setting Up",
+                                     "description":  "Installing essential components"
+                                 },
+                  "complete":  {
+                                   "title":  "All Set!",
+                                   "description":  "FreqClaw is ready to use"
+                               }
+              },
+    "welcome":  {
+                    "title":  "Welcome to FreqClaw",
+                    "description":  "FreqClaw is a branded OpenClaw workspace focused on research, analysis, and multi-channel AI assistance.",
+                    "features":  {
+                                     "noCommand":  "Zero command-line required",
+                                     "modernUI":  "Modern, beautiful interface",
+                                     "bundles":  "Pre-installed skill bundles",
+                                     "crossPlatform":  "Cross-platform support"
+                                 },
+                    "lanfengBundlesTitle":  "FreqClaw Research Bundles",
+                    "lanfengBundlesDesc":  "FreqClaw Research mode starts from pre-grouped research workflows so you can enable market, stock, and trading analysis faster after setup.",
+                    "lanfengBundlesRecommended":  "Recommended"
+                },
+    "runtime":  {
+                    "title":  "Checking Environment",
+                    "viewLogs":  "View Logs",
+                    "recheck":  "Re-check",
+                    "nodejs":  "Node.js Runtime",
+                    "openclaw":  "OpenClaw Package",
+                    "gateway":  "Gateway Service",
+                    "startGateway":  "Start Gateway",
+                    "status":  {
+                                   "checking":  "Checking...",
+                                   "success":  "Node.js is available",
+                                   "error":  "Failed",
+                                   "gatewayRunning":  "Running on port {{port}}",
+                                   "packageReady":  "OpenClaw package ready"
+                               },
+                    "issue":  {
+                                  "title":  "Environment issue detected",
+                                  "desc":  "Please ensure OpenClaw is properly installed. Check the logs for details."
+                              },
+                    "logs":  {
+                                 "title":  "Application Logs",
+                                 "openFolder":  "Open Log Folder",
+                                 "close":  "Close",
+                                 "noLogs":  "(No logs available yet)"
+                             }
+                },
+    "provider":  {
+                     "label":  "Model Provider",
+                     "selectPlaceholder":  "Select a provider...",
+                     "baseUrl":  "Base URL",
+                     "modelId":  "Model ID",
+                     "modelIdDesc":  "The model identifier from your provider (e.g. deepseek-ai/DeepSeek-V3)",
+                     "codePlanPreset":  "Code Plan Preset",
+                     "codePlanMode":  "Code Plan",
+                     "useCodePlanPreset":  "Use Ark Code Plan Preset",
+                     "codePlanPresetDesc":  "Code Plan uses https://ark.cn-beijing.volces.com/api/coding/v3 and model ark-code-latest. Do not use /api/v3 for Code Plan traffic.",
+                     "codePlanDoc":  "Code Plan docs",
+                     "protocol":  "Protocol",
+                     "protocols":  {
+                                       "openaiCompletions":  "OpenAI Completions",
+                                       "openaiResponses":  "OpenAI Responses",
+                                       "anthropic":  "Anthropic Compatible"
+                                   },
+                     "apiKey":  "API Key",
+                     "save":  "Save",
+                     "validateSave":  "Validate \u0026 Save",
+                     "valid":  "Provider configured successfully",
+                     "invalid":  "Invalid API key",
+                     "storedLocally":  "Your API key is stored locally on your machine."
+                 },
+    "channel":  {
+                    "title":  "Connect a Messaging Channel",
+                    "subtitle":  "Choose a platform to connect your AI assistant to. You can add more channels later in Settings.",
+                    "configure":  "Configure {{name}}",
+                    "howTo":  "How to connect:",
+                    "viewDocs":  "View docs",
+                    "validationError":  "Validation failed",
+                    "connected":  "{{name}} Connected",
+                    "connectedDesc":  "Your channel has been configured. It will connect when the Gateway starts.",
+                    "configureAnother":  "Configure another channel"
+                },
+    "installing":  {
+                       "title":  "Installing Essential Components",
+                       "subtitle":  "Setting up the tools needed to power your AI assistant",
+                       "progress":  "Progress",
+                       "status":  {
+                                      "pending":  "Pending",
+                                      "installing":  "Installing...",
+                                      "installed":  "Installed",
+                                      "failed":  "Failed"
+                                  },
+                       "error":  "Setup Error:",
+                       "restart":  "Try restarting the app",
+                       "wait":  "This may take a few moments...",
+                       "skip":  "Skip this step"
+                   },
+    "complete":  {
+                     "title":  "Setup Complete!",
+                     "subtitle":  "FreqClaw is configured and ready to use. You can now start chatting with your AI assistant.",
+                     "provider":  "AI Provider",
+                     "components":  "Components",
+                     "gateway":  "Gateway",
+                     "running":  "Running",
+                     "footer":  "You can customize skills and connect channels in Settings"
+                 },
+    "nav":  {
+                "next":  "Next",
+                "back":  "Back",
+                "skipStep":  "Skip this step",
+                "skipSetup":  "Skip Setup",
+                "getStarted":  "Get Started"
+            },
+    "defaultSkills":  {
+                          "opencode":  {
+                                           "name":  "OpenCode",
+                                           "description":  "AI coding assistant backend"
+                                       },
+                          "python-env":  {
+                                             "name":  "Python Environment",
+                                             "description":  "Python runtime for skills"
+                                         },
+                          "code-assist":  {
+                                              "name":  "Code Assist",
+                                              "description":  "Code analysis and suggestions"
+                                          },
+                          "file-tools":  {
+                                             "name":  "File Tools",
+                                             "description":  "File operations and management"
+                                         },
+                          "terminal":  {
+                                           "name":  "Terminal",
+                                           "description":  "Shell command execution"
+                                       }
+                      }
 }

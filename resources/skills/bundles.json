@@ -1,100 +1,117 @@
 {
   "bundles": [
     {
-      "id": "productivity",
-      "name": "Productivity",
-      "nameZh": "效率办公",
-      "description": "Calendar, reminders, notes, email management",
-      "descriptionZh": "日历、提醒、笔记、邮件管理",
-      "icon": "📋",
+      "id": "lanfeng-market-overview",
+      "name": "FreqClaw Market Overview",
+      "nameZh": "鑫运小龙虾市场总览",
+      "description": "Daily market summary, macro context, sector comparison, and risk scanning.",
+      "descriptionZh": "每日市场综述、宏观背景、板块比较与风险扫描。",
+      "icon": "📫",
       "skills": [
-        "apple-reminders",
-        "apple-notes",
-        "himalaya",
-        "notion",
-        "obsidian",
-        "trello"
+        "每日投研简报",
+        "market-analysis",
+        "macro-analysis",
+        "板块比较",
+        "市场风险雷达"
       ],
       "recommended": true
     },
     {
-      "id": "developer",
-      "name": "Developer Tools",
-      "nameZh": "开发者工具",
-      "description": "GitHub, coding assistant, terminal management",
-      "descriptionZh": "GitHub、代码助手、终端管理",
-      "icon": "💻",
+      "id": "lanfeng-stock-research",
+      "name": "FreqClaw Stock Research",
+      "nameZh": "鑫运小龙虾个股研究",
+      "description": "Single-stock research, earnings interpretation, valuation, and quality scoring.",
+      "descriptionZh": "个股研究、财报解读、估值框架与公司质量评分。",
+      "icon": "📌",
       "skills": [
-        "github",
-        "coding-agent",
-        "tmux"
+        "个股问答总控",
+        "个股投资逻辑研究",
+        "stock-analysis",
+        "公告与财报分析",
+        "估值与定价框架",
+        "公司质地打分"
       ],
       "recommended": true
     },
     {
-      "id": "smart-home",
-      "name": "Smart Home",
-      "nameZh": "智能家居",
-      "description": "Lights, music, device control",
-      "descriptionZh": "灯光、音乐、设备控制",
-      "icon": "🏠",
+      "id": "lanfeng-trading-decisions",
+      "name": "FreqClaw Trading Decisions",
+      "nameZh": "鑫运小龙虾交易决策",
+      "description": "Catalysts, capital flows, position sizing, and post-market review workflows.",
+      "descriptionZh": "事件催化、资金结构、仓位管理与盘后复盘工作流。",
+      "icon": "📮",
       "skills": [
-        "openhue",
-        "sonoscli",
-        "spotify-player"
+        "买卖点交易计划",
+        "事件驱动短线催化",
+        "资金流成交结构",
+        "仓位决策",
+        "盘后复盘",
+        "涨停龙头博弈",
+        "龙虎榜席位风格"
+      ],
+      "recommended": true
+    },
+    {
+      "id": "lanfeng-theme-rotation",
+      "name": "FreqClaw Theme Rotation",
+      "nameZh": "鑫运小龙虾主题轮动",
+      "description": "Theme discovery, style rotation, cyclical turning points, and industry-chain mapping.",
+      "descriptionZh": "主线识别、风格轮动、周期拐点与产业链映射。",
+      "icon": "📚",
+      "skills": [
+        "A股市场主线识别",
+        "题材周期持续性",
+        "风格轮动",
+        "周期股景气拐点",
+        "产业链映射",
+        "宏观行业个股传导"
       ]
     },
     {
-      "id": "media",
-      "name": "Media & Creative",
-      "nameZh": "多媒体创作",
-      "description": "Image generation, video processing, audio transcription",
-      "descriptionZh": "图片生成、视频处理、音频转写",
-      "icon": "🎨",
+      "id": "lanfeng-portfolio-risk",
+      "name": "FreqClaw Portfolio Risk",
+      "nameZh": "鑫运小龙虾组合风控",
+      "description": "Portfolio health checks, institutional positioning, shareholder analysis, and crowding.",
+      "descriptionZh": "组合体检、机构持仓、股东结构与拥挤度分析。",
+      "icon": "🛕",
       "skills": [
-        "openai-image-gen",
-        "nano-banana-pro",
-        "video-frames",
-        "openai-whisper-api"
+        "持仓体检风险管理",
+        "机构持仓股东分析",
+        "北向资金行为",
+        "基金重仓拥挤度",
+        "分红与股东回报",
+        "反身性与泡沫识别"
       ]
     },
     {
-      "id": "communication",
-      "name": "Communication",
-      "nameZh": "通讯增强",
-      "description": "Messaging, voice calls, notifications",
-      "descriptionZh": "消息管理、语音通话、通知",
-      "icon": "💬",
+      "id": "lanfeng-policy-opportunity",
+      "name": "FreqClaw Policy Opportunities",
+      "nameZh": "鑫运小龙虾政策机会",
+      "description": "Policy interpretation, beneficiary mapping, overseas-chain opportunities, and consensus tracking.",
+      "descriptionZh": "政策解读、受益映射、出海机会与研报共识跟踪。",
+      "icon": "📣",
       "skills": [
-        "discord",
-        "slack",
-        "voice-call",
-        "imsg"
+        "政策解读受益映射",
+        "研报共识分析",
+        "业绩预告博弈",
+        "出海链投资",
+        "专家访谈纪要提炼"
       ]
     },
     {
-      "id": "security",
-      "name": "Security & Privacy",
-      "nameZh": "安全隐私",
-      "description": "Password management, secrets",
-      "descriptionZh": "密码管理、密钥存储",
-      "icon": "🔐",
+      "id": "lanfeng-doc-automation",
+      "name": "FreqClaw Document Automation",
+      "nameZh": "鑫运小龙虾文档自动化",
+      "description": "Bundled document and reporting helpers packaged with the FreqClaw research skill set.",
+      "descriptionZh": "随鑫运小龙虾投研技能集打包的文档与汇报辅助能力。",
+      "icon": "📑",
       "skills": [
-        "1password"
-      ]
-    },
-    {
-      "id": "information",
-      "name": "Information",
-      "nameZh": "信息获取",
-      "description": "Weather, news, web browsing",
-      "descriptionZh": "天气、新闻、网页浏览",
-      "icon": "🌐",
-      "skills": [
-        "weather",
-        "blogwatcher",
-        "web-browse",
-        "summarize"
+        "excel-xlsx",
+        "word-docx",
+        "powerpoint-pptx",
+        "markdown-converter-1.0.0",
+        "pdf-0.1.0",
+        "nano-pdf"
       ]
     }
   ]

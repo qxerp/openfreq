@@ -1,0 +1,31 @@
+{
+	"theme": "system",
+	"language": "zh",
+	"workspacePersona": "lanfeng",
+	"startMinimized": false,
+	"launchAtStartup": false,
+	"telemetryEnabled": true,
+	"machineId": "",
+	"hasReportedInstall": false,
+	"gatewayAutoStart": true,
+	"gatewayPort": 18789,
+	"gatewayToken": "clawx-b21244efd6a19f44c24d6f20f713e685",
+	"proxyEnabled": false,
+	"proxyServer": "",
+	"proxyHttpServer": "",
+	"proxyHttpsServer": "",
+	"proxyAllServer": "",
+	"proxyBypassRules": "<local>;localhost;127.0.0.1;::1",
+	"updateChannel": "stable",
+	"autoCheckUpdate": true,
+	"autoDownloadUpdate": false,
+	"skippedVersions": [],
+	"sidebarCollapsed": false,
+	"devModeUnlocked": false,
+	"selectedBundles": [
+		"productivity",
+		"developer"
+	],
+	"enabledSkills": [],
+	"disabledSkills": []
+}

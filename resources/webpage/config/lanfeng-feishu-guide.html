@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>鑫运小龙虾 接入飞书教程</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --panel: rgba(255, 255, 255, 0.94);
+      --panel-strong: #ffffff;
+      --text: #143049;
+      --muted: #58718a;
+      --line: #d8e3ee;
+      --brand: #0d8dff;
+      --brand-deep: #0b6dcb;
+      --accent: #19b38c;
+      --warn: #b5651d;
+      --warn-bg: #fff6e8;
+      --good: #0d7f5f;
+      --good-bg: #ecfbf6;
+      --shadow: 0 24px 60px rgba(13, 52, 84, 0.12);
+      --radius: 24px;
+      --radius-sm: 16px;
+      --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+      --sans: "IBM Plex Sans", "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(13, 141, 255, 0.12), transparent 32%),
+        radial-gradient(circle at right 20%, rgba(25, 179, 140, 0.12), transparent 24%),
+        linear-gradient(180deg, #f7fbff 0%, var(--bg) 100%);
+      line-height: 1.7;
+    }
+
+    a {
+      color: var(--brand-deep);
+    }
+
+    code,
+    pre {
+      font-family: var(--mono);
+    }
+
+    .page {
+      width: min(1160px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 36px 0 64px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #0d2035 0%, #0f4f7a 48%, #0c7ed8 100%);
+      color: #f6fbff;
+      border-radius: 32px;
+      box-shadow: var(--shadow);
+      padding: 44px;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -80px -80px auto;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.18), transparent 70%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 13px;
+      letter-spacing: 0.04em;
+    }
+
+    h1 {
+      margin: 18px 0 14px;
+      font-size: clamp(32px, 5vw, 52px);
+      line-height: 1.1;
+    }
+
+    .hero p {
+      max-width: 820px;
+      margin: 0;
+      color: rgba(246, 251, 255, 0.88);
+      font-size: 17px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 24px;
+      align-items: end;
+      margin-top: 28px;
+    }
+
+    .hero-card,
+    .panel {
+      background: var(--panel);
+      border: 1px solid rgba(216, 227, 238, 0.9);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .hero-card {
+      color: #16334d;
+      padding: 22px 24px;
+    }
+
+    .hero-card h2 {
+      margin: 0 0 10px;
+      font-size: 18px;
+    }
+
+    .hero-card ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 24px;
+      margin-top: 24px;
+      align-items: start;
+    }
+
+    .toc {
+      position: sticky;
+      top: 18px;
+      padding: 22px;
+    }
+
+    .toc h2,
+    .content section h2 {
+      margin: 0 0 14px;
+      font-size: 20px;
+    }
+
+    .toc ol {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .toc li + li {
+      margin-top: 10px;
+    }
+
+    .toc a {
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .content {
+      display: grid;
+      gap: 24px;
+    }
+
+    .content section {
+      padding: 28px;
+    }
+
+    h3 {
+      margin: 0px 0 12px;
+      font-size: 18px;
+    }
+
+    p,
+    li {
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    strong {
+      color: var(--text);
+    }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .grid.two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 18px;
+      background: var(--panel-strong);
+    }
+
+    .card h3,
+    .card h4 {
+      margin-top: 0;
+    }
+
+    .permission-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin: 16px 0 8px;
+    }
+
+    .permission-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: linear-gradient(180deg, #ffffff 0%, #f8fbfe 100%);
+      padding: 16px 18px;
+    }
+
+    .permission-card h4 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .permission-card ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 14px;
+    }
+
+    .permission-card li + li {
+      margin-top: 6px;
+    }
+
+    .permission-tag {
+      display: inline-flex;
+      align-items: center;
+      margin-bottom: 10px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #ebf5ff;
+      border: 1px solid #cfe5fb;
+      color: #2d628d;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .collapsible-content {
+      margin-top: 12px;
+      max-height: 400px;
+      overflow: hidden;
+      position: relative;
+      transition: max-height 0.3s ease;
+    }
+
+    .collapsible-content::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 60px;
+      background: linear-gradient(transparent, #ecfbf6);
+      pointer-events: none;
+    }
+
+    .collapsible-content.is-expanded {
+      max-height: 2000px;
+    }
+
+    .collapsible-content.is-expanded::after {
+      display: none;
+    }
+
+    .permission-step h4[style],
+    .permission-step h5[style],
+    .permission-step ul[style="font-size: 14px;"] {
+      display: none;
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 16px;
+      padding: 18px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .step:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .step-index {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #dff1ff, #ebfbf6);
+      color: var(--brand-deep);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .callout {
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      border: 1px solid transparent;
+      margin: 16px 0;
+    }
+
+    .callout.warn {
+      background: var(--warn-bg);
+      border-color: #f1d4ac;
+    }
+
+    .callout.good {
+      background: var(--good-bg);
+      border-color: #b9ead9;
+    }
+
+    .callout p:last-child {
+      margin-bottom: 0;
+    }
+
+    .mini-title {
+      margin: 0 0 8px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--brand-deep);
+      font-weight: 700;
+    }
+
+    pre {
+      overflow: auto;
+      margin: 12px 0 0;
+      padding: 16px 18px;
+      border-radius: var(--radius-sm);
+      background: #10243a;
+      color: #ebf6ff;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .code-block {
+      position: relative;
+      margin-top: 12px;
+    }
+
+    .code-block pre {
+      margin-top: 0;
+      padding-top: 52px;
+    }
+
+    .copy-code-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 36px;
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #ebf6ff;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+      backdrop-filter: blur(8px);
+    }
+
+    .copy-code-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .copy-code-btn:active {
+      transform: translateY(0);
+    }
+
+    .copy-code-btn svg {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+    }
+
+    .copy-code-btn .copy-label {
+      font-size: 12px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .copy-code-btn.is-copied {
+      background: rgba(25, 179, 140, 0.18);
+      border-color: rgba(25, 179, 140, 0.45);
+      color: #dffaf1;
+    }
+
+    .previewable-image {
+      cursor: zoom-in;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .previewable-image:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 16px 32px rgba(13, 52, 84, 0.12);
+      border-color: #b7cfe4 !important;
+    }
+
+    .image-lightbox {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      background: rgba(7, 18, 31, 0.78);
+      backdrop-filter: blur(10px);
+      z-index: 9999;
+    }
+
+    .image-lightbox.is-open {
+      display: flex;
+    }
+
+    .image-lightbox-inner {
+      position: relative;
+      max-width: min(92vw, 1400px);
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .image-lightbox img {
+      display: block;
+      max-width: 100%;
+      max-height: calc(92vh - 48px);
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.35);
+    }
+
+    .image-lightbox-caption {
+      max-width: min(92vw, 1000px);
+      text-align: center;
+      color: #eef6ff;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .image-lightbox-close {
+      position: absolute;
+      top: -10px;
+      right: -10px;
+      width: 40px;
+      height: 40px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      background: rgba(13, 32, 53, 0.8);
+      color: #eef6ff;
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+      overflow: hidden;
+      border-radius: var(--radius-sm);
+    }
+
+    th,
+    td {
+      border: 1px solid var(--line);
+      padding: 12px 14px;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th {
+      background: #eef6fc;
+      color: var(--text);
+    }
+
+    .guide-figure {
+      margin-top: 12px;
+      margin-left: 0;
+    }
+
+    .guide-image {
+      display: block;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #ffffff 0%, #f5f9fd 100%);
+      min-height: 180px;
+      object-fit: cover;
+    }
+
+    .guide-caption {
+      margin: 8px 0 0;
+      font-size: 16px;
+      color: var(--muted);
+    }
+
+    .footer {
+      margin-top: 24px;
+      padding: 22px 28px;
+    }
+
+    .footer ul {
+      margin: 12px 0 0;
+      padding-left: 18px;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .pill-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .pill {
+      border-radius: 999px;
+      padding: 8px 12px;
+      background: #eef6ff;
+      border: 1px solid #d4e6f8;
+      color: #24557c;
+      font-size: 13px;
+    }
+
+    @media (max-width: 940px) {
+      .hero {
+        padding: 30px 24px;
+      }
+
+      .hero-grid,
+      .layout,
+      .grid.two,
+      .permission-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .toc {
+        position: static;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="eyebrow">鑫运小龙虾 飞书接入指南</div>
+      <h1>鑫运小龙虾 接入飞书教程</h1>
+      <p>
+        按照这份教程操作后，你可以把 鑫运小龙虾 接入飞书，让用户通过飞书私聊或群聊与 鑫运小龙虾 交互。
+        整个过程分为两部分：先在飞书开放平台创建并配置应用，再回到 鑫运小龙虾 填写凭证完成连接。
+      </p>
+      <div class="hero-grid">
+        <div class="hero-card">
+          <h2>你需要准备</h2>
+          <ul>
+            <li>一个可登录的飞书开放平台账号</li>
+            <li>一个企业自建应用</li>
+            <li>应用的 <code>App ID</code> 和 <code>App Secret</code></li>
+            <li>鑫运小龙虾 客户端</li>
+          </ul>
+        </div>
+        <div class="hero-card">
+          <h2>接入完成后可验证</h2>
+          <ul>
+            <li>飞书私聊机器人后可以收到回复</li>
+            <li>把机器人拉进群后，@机器人可以收到回复</li>
+            <li>鑫运小龙虾 的“消息渠道”页里能看到飞书已接入</li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="panel toc">
+        <h2>目录</h2>
+        <ol>
+          <li><a href="#prepare">准备事项</a></li>
+          <li><a href="#platform">飞书开放平台配置</a></li>
+          <li><a href="#windclaw">鑫运小龙虾 中接入飞书</a></li>
+          <li><a href="#verify">如何验证是否接入成功</a></li>
+        </ol>
+      </aside>
+
+      <main class="content">
+        <section class="panel" id="prepare">
+          <h2>准备事项</h2>
+          <div class="grid two">
+            <article class="card">
+              <h3>开始前请确认</h3>
+              <ul>
+                <li>你可以登录飞书开放平台。</li>
+                <li>你有权限创建或管理企业自建应用。</li>
+                <li>你的 鑫运小龙虾 已正常启动。</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3>本教程会用到的内容</h3>
+              <ul>
+                <li><strong>App ID</strong></li>
+                <li><strong>App Secret</strong></li>
+                <li><strong>机器人能力</strong></li>
+                <li><strong>事件订阅</strong></li>
+                <li><strong>应用发布</strong></li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="callout warn">
+            <div class="mini-title">注意</div>
+            <p>
+              飞书应用配置完成后，通常还需要 <strong>创建并发布应用版本</strong>。如果没有发布，机器人可能不会正常收发消息。
+            </p>
+          </div>
+        </section>
+
+        <section class="panel" id="platform">
+          <h2>飞书开放平台配置</h2>
+
+          <div class="step">
+            <div class="step-index">1</div>
+            <div>
+              <h3>创建企业自建应用</h3>
+              <p>
+                进入<a href="https://open.feishu.cn/page/openclaw?form=multiAgent" target="_blank">飞书开放平台</a>，创建一个新的 <strong>企业自建应用</strong>。应用名称建议填写为
+                <code>鑫运小龙虾</code> 或带环境后缀的名称，例如 <code>鑫运小龙虾-Test</code>。
+              </p>
+              <p class="muted" style="margin-top: 12px;">
+                <img src="./images/feishu-create-app.png" alt="创建企业自建应用示例" style="max-width: 100%; border-radius: 12px; border: 1px solid var(--line);" />
+              </p>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-index">2</div>
+            <div>
+              <h3>获取 App ID 和 App Secret</h3>
+              <p>
+                在应用的“凭证与基础信息”页面，复制并保存以下两项信息：
+              </p>
+              <ul>
+                <li><strong>App ID</strong></li>
+                <li><strong>App Secret</strong></li>
+              </ul>
+              <p>后面回到 鑫运小龙虾 时，需要把这两项填进去。</p>
+              <p class="muted" style="margin-top: 12px;">
+                <img src="./images/feishu-appid-secret.png" alt="App ID 和 App Secret 示例" style="max-width: 100%; border-radius: 12px; border: 1px solid var(--line);" />
+              </p>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-index">3</div>
+            <div>
+              <h3>开启机器人能力</h3>
+              <p>
+                在应用能力中开启 <strong>机器人</strong>，并设置机器人名称、头像和简介。
+                如果没有开启机器人能力，用户就无法通过飞书和 鑫运小龙虾 对话。
+              </p>
+              <p class="muted" style="margin-top: 12px;">
+                <img src="./images/feishu-bot-capability.png" alt="开启机器人能力示例" style="max-width: 100%; border-radius: 12px; border: 1px solid var(--line);" />
+              </p>
+            </div>
+          </div>
+
+          <div class="step permission-step">
+            <div class="step-index">4</div>
+            <div>
+              <h3>添加应用权限</h3>
+              <p>
+                在"权限管理"中，为应用添加消息收发、联系人、日程管理和文档协作相关权限。
+              </p>
+
+              <h4 style="margin: 16px 0 10px; font-size: 15px;">核心权限配置清单</h4>
+
+              <h5 style="margin: 12px 0 8px; font-size: 14px;">消息收发权限</h5>
+              <ul style="font-size: 14px;">
+                <li><code>im:message:send_as_bot</code> ：允许机器人以自身身份发送消息。</li>
+                <li><code>im:message:read</code> / <code>im:message.p2p_msg:readonly</code> / <code>im:message.group_at_msg:readonly</code> ：读取私聊与群@消息。</li>
+                <li><code>im:chat:read</code> / <code>im:chat:update</code> ：读取和更新聊天会话信息。</li>
+              </ul>
+
+              <h5 style="margin: 12px 0 8px; font-size: 14px;">联系人权限</h5>
+              <ul style="font-size: 14px;">
+                <li><code>contact:user.base:readonly</code> ：获取用户基础信息（如昵称、ID）。</li>
+              </ul>
+
+              <h5 style="margin: 12px 0 8px; font-size: 14px;">日程管理权限（如需创建/查看日历事件）</h5>
+              <ul style="font-size: 14px;">
+                <li><code>calendar:event:read</code> / <code>calendar:event:write</code></li>
+              </ul>
+
+              <h5 style="margin: 12px 0 8px; font-size: 14px;">文档协作权限（推荐开启以支持自动化文档操作）</h5>
+              <ul style="font-size: 14px;">
+                <li><code>drive:file:read</code> / <code>drive:file:write</code></li>
+              </ul>
+
+              <div class="permission-grid">
+                <div class="permission-card">
+                  <div class="permission-tag">基础必配</div>
+                  <h4>消息收发权限</h4>
+                  <ul>
+                    <li><code>im:message:send_as_bot</code>：允许机器人发送消息。</li>
+                    <li><code>im:message:readonly</code> / <code>im:message.p2p_msg:readonly</code>：读取私聊消息。</li>
+                    <li><code>im:message.group_at_msg:readonly</code>：读取群里 @ 机器人的消息。</li>
+                    <li><code>im:chat.access_event.bot_p2p_chat:read</code> / <code>im:chat.members:bot_access</code>：读取机器人会话和成员访问能力。</li>
+                  </ul>
+                </div>
+
+                <div class="permission-card">
+                  <div class="permission-tag">推荐开启</div>
+                  <h4>联系人权限</h4>
+                  <ul>
+                    <li><code>contact:user.employee_id:readonly</code>：读取用户标识信息，便于机器人识别用户。</li>
+                  </ul>
+                </div>
+
+                <div class="permission-card">
+                  <div class="permission-tag">按需开启</div>
+                  <h4>日程管理权限</h4>
+                  <ul>
+                    <li><code>calendar:event:read</code>：读取日历事件。</li>
+                    <li><code>calendar:event:write</code>：创建或更新日历事件。</li>
+                  </ul>
+                </div>
+
+                <div class="permission-card">
+                  <div class="permission-tag">按需开启</div>
+                  <h4>文档协作权限</h4>
+                  <ul>
+                    <li><code>drive:file:read</code>：读取文件或云文档。</li>
+                    <li><code>drive:file:write</code>：写入或更新文件。</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="callout good" style="margin-top: 16px;">
+                <div class="mini-title">推荐操作方式</div>
+                <p>为避免手动配置遗漏，<strong>推荐使用批量导入方式</strong>一次性授予上述权限：</p>
+                <ol style="margin: 8px 0 0; padding-left: 18px; font-size: 14px;">
+                  <li>进入飞书开放平台 → 应用管理 → 选择你的企业自建应用。</li>
+                  <li>点击左侧菜单 <strong>"权限管理"</strong> → <strong>"批量导入"</strong>。</li>
+                  <li>粘贴以下 JSON 配置并点击 <strong>"确认开通权限"</strong>：</li>
+                </ol>
+                <pre>{
+  "scopes": {
+    "tenant": [
+      "aily:file:read",
+      "aily:file:write",
+      "application:application.app_message_stats.overview:readonly",
+      "application:application:self_manage",
+      "application:bot.menu:write",
+      "cardkit:card:read",
+      "cardkit:card:write",
+      "contact:user.employee_id:readonly",
+      "corehr:file:download",
+      "event:ip_list",
+      "im:chat.access_event.bot_p2p_chat:read",
+      "im:chat.members:bot_access",
+      "im:message",
+      "im:message.group_at_msg:readonly",
+      "im:message.p2p_msg:readonly",
+      "im:message:readonly",
+      "im:message:send_as_bot",
+      "im:resource"
+    ],
+    "user": [
+      "aily:file:read",
+      "aily:file:write",
+      "im:chat.access_event.bot_p2p_chat:read"
+    ]
+  }
+}</pre>
+              </div>
+            <p class="muted" style="margin-top: 12px;">
+              <img src="./images/feishu-permissions.png" alt="添加应用权限示例" style="max-width: 100%; border-radius: 12px; border: 1px solid var(--line);" />
+            </p>
+
+              <div class="callout good collapsible-callout" style="margin-top: 16px;">
+                <div class="collapsible-header" style="cursor: pointer; display: flex; align-items: center; justify-content: space-between;" onclick="toggleCollapsible(this)">
+                  <div class="mini-title" style="margin: 0;">飞书官方一键配置权限 Code</div>
+                  <span class="collapsible-icon" style="transition: transform 0.2s ease; transform: rotate(-90deg);">▼</span>
+                </div>
+                <div class="collapsible-content">
+                  <p>以下为飞书官方提供的一键配置权限，可直接复制使用：</p>
+                  <pre>{
+  "scopes": {
+    "tenant": [
+      "contact:contact.base:readonly",
+      "docx:document:readonly",
+      "im:chat:read",
+      "im:chat:update",
+      "im:message.group_at_msg:readonly",
+      "im:message.p2p_msg:readonly",
+      "im:message.pins:read",
+      "im:message.pins:write_only",
+      "im:message.reactions:read",
+      "im:message.reactions:write_only",
+      "im:message:readonly",
+      "im:message:recall",
+      "im:message:send_as_bot",
+      "im:message:send_multi_users",
+      "im:message:send_sys_msg",
+      "im:message:update",
+      "im:resource",
+      "application:application:self_manage",
+      "cardkit:card:write",
+      "cardkit:card:read"
+    ],
+    "user": [
+      "contact:user.employee_id:readonly",
+      "offline_access",
+      "base:app:copy",
+      "base:field:create",
+      "base:field:delete",
+      "base:field:read",
+      "base:field:update",
+      "base:record:create",
+      "base:record:delete",
+      "base:record:retrieve",
+      "base:record:update",
+      "base:table:create",
+      "base:table:delete",
+      "base:table:read",
+      "base:table:update",
+      "base:view:read",
+      "base:view:write_only",
+      "base:app:create",
+      "base:app:update",
+      "base:app:read",
+      "board:whiteboard:node:create",
+      "board:whiteboard:node:read",
+      "calendar:calendar:read",
+      "calendar:calendar.event:create",
+      "calendar:calendar.event:delete",
+      "calendar:calendar.event:read",
+      "calendar:calendar.event:reply",
+      "calendar:calendar.event:update",
+      "calendar:calendar.free_busy:read",
+      "contact:contact.base:readonly",
+      "contact:user.base:readonly",
+      "contact:user:search",
+      "docs:document.comment:create",
+      "docs:document.comment:read",
+      "docs:document.comment:update",
+      "docs:document.media:download",
+      "docs:document:copy",
+      "docx:document:create",
+      "docx:document:readonly",
+      "docx:document:write_only",
+      "drive:drive.metadata:readonly",
+      "drive:file:download",
+      "drive:file:upload",
+      "im:chat.members:read",
+      "im:chat:read",
+      "im:message",
+      "im:message.group_msg:get_as_user",
+      "im:message.p2p_msg:get_as_user",
+      "im:message:readonly",
+      "search:docs:read",
+      "search:message",
+      "space:document:delete",
+      "space:document:move",
+      "space:document:retrieve",
+      "task:comment:read",
+      "task:comment:write",
+      "task:task:read",
+      "task:task:write",
+      "task:task:writeonly",
+      "task:tasklist:read",
+      "task:tasklist:write",
+      "wiki:node:copy",
+      "wiki:node:create",
+      "wiki:node:move",
+      "wiki:node:read",
+      "wiki:node:retrieve",
+      "wiki:space:read",
+      "wiki:space:retrieve",
+      "wiki:space:write_only"
+    ]
+  }
+}</pre>
+                </div>
+                <p style="margin-top: 12px;">原文链接：<a href="https://www.feishu.cn/content/article/7602519239445974205" target="_blank">https://www.feishu.cn/content/article/7602519239445974205</a></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-index">5</div>
+            <div>
+              <h3>配置事件订阅</h3>
+              <p>
+                打开“事件与回调”，选择 <strong>长连接模式</strong>，然后添加事件：
+                <code>im.message.receive_v1</code>。
+              </p>
+              <p class="muted" style="margin-top: 12px;">
+                <img src="./images/feishu-event-subscription.png" alt="配置事件订阅示例" style="max-width: 100%; border-radius: 12px; border: 1px solid var(--line);" />
+                <img src="./images/feishu-event-subscription1.png" alt="添加事件示例" style="max-width: 100%; border-radius: 12px; border: 1px solid var(--line);" />
+              </p>
+              <div class="callout good">
+                <div class="mini-title">建议</div>
+                <p>第一次接入时，先保证私聊消息事件可用，再测试群聊场景。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-index">6</div>
+            <div>
+              <h3>创建并发布应用版本</h3>
+              <p>
+                在“版本管理与发布”中创建应用版本，并完成发布。只有发布后的权限、机器人能力和事件订阅才会正式生效。
+              </p>
+              <p class="muted" style="margin-top: 12px;">
+                <img src="./images/feishu-publish.png" alt="发布应用版本示例" style="max-width: 100%; border-radius: 12px; border: 1px solid var(--line);" />
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="windclaw">
+          <h2>鑫运小龙虾 中接入飞书</h2>
+          <div class="grid two">
+            <article class="card">
+              <h3>操作路径</h3>
+              <ol>
+                <li>打开 鑫运小龙虾。</li>
+                <li>进入 <strong>特性</strong> 页面。</li>
+                <li>选择 <strong>手机连接</strong>。</li>
+                <li>点击"<strong>飞书</strong>"。</li>
+                <li>填写 <code>App ID</code>。</li>
+                <li>填写 <code>App Secret</code>。</li>
+                <li>点击"保存并连接"。</li>
+              </ol>
+            </article>
+            <article class="card">
+              <h3>字段说明</h3>
+              <ul>
+                <li><strong>App ID</strong>：从飞书开放平台复制。</li>
+                <li><strong>App Secret</strong>：从飞书开放平台复制。</li>
+              </ul>
+            </article>
+          </div>
+          <!-- <p class="muted" style="margin-top: 16px;">
+            <img src="./images/windclaw-feishu-config.png" alt="鑫运小龙虾 飞书配置示例" style="max-width: 100%; border-radius: 12px; border: 1px solid var(--line);" />
+          </p> -->
+
+          <div class="callout warn">
+            <div class="mini-title">填写建议</div>
+            <p>
+              请直接复制飞书开放平台中的原始值，不要手动改动或添加空格。保存后如果没有立即生效，关闭并重新打开 鑫运小龙虾 再测试一次。
+            </p>
+          </div>
+          <figure class="guide-figure">
+            <figcaption class="guide-caption">打开鑫运小龙虾进入特性页面</figcaption>
+            <img class="guide-image" src="./images/windclaw-page.png" alt="鑫运小龙虾特性配置页面" />
+            <br/>
+            <figcaption class="guide-caption">填写App ID和App Secret</figcaption>
+            <img class="guide-image" src="./images/windclaw-feishu-config.png" alt="鑫运小龙虾 飞书配置页面截图" />
+            <br/>
+          </figure>
+        </section>
+
+        <section class="panel" id="verify">
+          <h2>如何验证是否接入成功</h2>
+          <div class="grid two">
+            <article class="card">
+              <h3>验证方式一：私聊机器人</h3>
+              <ol>
+                <li>在飞书中搜索并打开该应用机器人。</li>
+                <li>发送一条测试消息，例如“你好”。</li>
+                <li>如果能收到回复，说明基础接入成功。</li>
+              </ol>
+            </article>
+            <article class="card">
+              <h3>验证方式二：群聊 @ 机器人</h3>
+              <ol>
+                <li>把机器人添加到群聊。</li>
+                <li>在群里发送 <strong>@机器人 + 测试消息</strong>。</li>
+                <li>如果群里能收到回复，说明群聊场景可用。</li>
+              </ol>
+            </article>
+          </div>
+
+          <div class="callout good">
+              建议先测私聊，再测群聊。如果两者都没有响应，优先检查
+              <code>App ID</code> / <code>App Secret</code> 是否填写正确。
+          </div>
+          <figure class="guide-figure">
+            <div style="display: flex;">
+              <div style="margin-right: 20px;">
+                <figcaption class="guide-caption">在飞书里搜索前面我们取得机器人名称</figcaption>
+                <img style="width: 375px;" class="guide-image" src="./images/feishu-test.png" alt="鑫运小龙虾特性配置页面" />
+              </div>
+              <div>
+                <figcaption class="guide-caption">打开飞书机器人，即可指挥小虾干活。</figcaption>
+                <img style="width: 375px;" class="guide-image" src="./images/feishu-message.png" alt="飞书机器人对话页面截图" />
+              </div>
+            </div>
+            <br/>
+            <br/>
+          </figure>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>
+    function toggleCollapsible(header) {
+      const content = header.nextElementSibling;
+      const icon = header.querySelector('.collapsible-icon');
+      const expandBtn = header.parentElement.querySelector('.expand-btn');
+      
+      if (content.classList.contains('is-expanded')) {
+        content.classList.remove('is-expanded');
+        icon.style.transform = 'rotate(-90deg)';
+        if (expandBtn) expandBtn.style.display = 'inline-flex';
+      } else {
+        content.classList.add('is-expanded');
+        icon.style.transform = 'rotate(0deg)';
+        if (expandBtn) expandBtn.style.display = 'none';
+      }
+    }
+
+    (function () {
+      const codeBlocks = document.querySelectorAll('pre');
+      if (!codeBlocks.length) return;
+
+      async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', 'true');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        textarea.style.pointerEvents = 'none';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
+
+      codeBlocks.forEach(function (pre) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-block';
+        pre.parentNode.insertBefore(wrapper, pre);
+        wrapper.appendChild(pre);
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'copy-code-btn';
+        button.setAttribute('aria-label', '复制代码');
+        button.innerHTML = [
+          '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">',
+          '<rect x="9" y="9" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.8"></rect>',
+          '<path d="M7 15H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>',
+          '</svg>',
+          '<span class="copy-label">复制</span>'
+        ].join('');
+
+        const label = button.querySelector('.copy-label');
+        let resetTimer = null;
+
+        button.addEventListener('click', async function () {
+          const text = pre.textContent || '';
+
+          try {
+            await copyText(text);
+            button.classList.add('is-copied');
+            if (label) label.textContent = '已复制';
+          } catch (error) {
+            if (label) label.textContent = '失败';
+          }
+
+          if (resetTimer) {
+            window.clearTimeout(resetTimer);
+          }
+
+          resetTimer = window.setTimeout(function () {
+            button.classList.remove('is-copied');
+            if (label) label.textContent = '复制';
+          }, 1800);
+        });
+
+        wrapper.appendChild(button);
+      });
+    })();
+
+    (function () {
+      const images = document.querySelectorAll('img');
+      if (!images.length) return;
+
+      const lightbox = document.createElement('div');
+      lightbox.className = 'image-lightbox';
+      lightbox.setAttribute('aria-hidden', 'true');
+      lightbox.innerHTML = [
+        '<div class="image-lightbox-inner">',
+        '<button type="button" class="image-lightbox-close" aria-label="关闭预览">×</button>',
+        '<img alt="" />',
+        '<div class="image-lightbox-caption"></div>',
+        '</div>'
+      ].join('');
+
+      document.body.appendChild(lightbox);
+
+      const lightboxImage = lightbox.querySelector('img');
+      const caption = lightbox.querySelector('.image-lightbox-caption');
+      const closeButton = lightbox.querySelector('.image-lightbox-close');
+
+      function closeLightbox() {
+        lightbox.classList.remove('is-open');
+        lightbox.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+      }
+
+      images.forEach(function (img) {
+        img.classList.add('previewable-image');
+        img.setAttribute('title', '点击预览');
+
+        img.addEventListener('click', function () {
+          if (!lightboxImage) return;
+          lightboxImage.src = img.src;
+          lightboxImage.alt = img.alt || '';
+          if (caption) {
+            caption.textContent = img.alt || '';
+          }
+          lightbox.classList.add('is-open');
+          lightbox.setAttribute('aria-hidden', 'false');
+          document.body.style.overflow = 'hidden';
+        });
+      });
+
+      lightbox.addEventListener('click', function (event) {
+        if (event.target === lightbox) {
+          closeLightbox();
+        }
+      });
+
+      if (closeButton) {
+        closeButton.addEventListener('click', closeLightbox);
+      }
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && lightbox.classList.contains('is-open')) {
+          closeLightbox();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

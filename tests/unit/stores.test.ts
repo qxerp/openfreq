@@ -11,6 +11,7 @@ describe('Settings Store', () => {
     useSettingsStore.setState({
       theme: 'system',
       language: 'en',
+      workspacePersona: 'clawx',
       sidebarCollapsed: false,
       devModeUnlocked: false,
       gatewayAutoStart: true,
@@ -20,6 +21,7 @@ describe('Settings Store', () => {
       startMinimized: false,
       launchAtStartup: false,
       updateChannel: 'stable',
+      salutation: '主人',
     });
   });
   
@@ -40,6 +42,23 @@ describe('Settings Store', () => {
     const { setSidebarCollapsed } = useSettingsStore.getState();
     setSidebarCollapsed(true);
     expect(useSettingsStore.getState().sidebarCollapsed).toBe(true);
+  });
+
+  it('should have salutation defaulting to 主人', () => {
+    const state = useSettingsStore.getState();
+    expect(state.salutation).toBe('主人');
+  });
+
+  it('should update salutation', () => {
+    const { setSalutation } = useSettingsStore.getState();
+    setSalutation('老板');
+    expect(useSettingsStore.getState().salutation).toBe('老板');
+  });
+
+  it('should fall back to 主人 when salutation is empty', () => {
+    const { setSalutation } = useSettingsStore.getState();
+    setSalutation('');
+    expect(useSettingsStore.getState().salutation).toBe('主人');
   });
   
   it('should unlock dev mode', () => {
@@ -89,6 +108,30 @@ describe('Settings Store', () => {
       }),
     );
   });
+
+  it('should persist workspace persona through host api', () => {
+    const invoke = vi.mocked(window.electron.ipcRenderer.invoke);
+    invoke.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        status: 200,
+        ok: true,
+        json: { success: true },
+      },
+    });
+
+    const { setWorkspacePersona } = useSettingsStore.getState();
+    setWorkspacePersona('lanfeng');
+
+    expect(useSettingsStore.getState().workspacePersona).toBe('lanfeng');
+    expect(invoke).toHaveBeenCalledWith(
+      'hostapi:fetch',
+      expect.objectContaining({
+        path: '/api/settings/workspacePersona',
+        method: 'PUT',
+      }),
+    );
+  });
 });
 
 describe('Gateway Store', () => {
@@ -125,3 +168,4 @@ describe('Gateway Store', () => {
     expect(invoke).toHaveBeenCalledWith('gateway:rpc', 'chat.history', { limit: 10 }, 5000);
   });
 });
+

@@ -2,7 +2,7 @@
  * Skills Page
  * Browse and manage AI skills
  */
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import {
   Search,
   Puzzle,
@@ -35,6 +35,10 @@ import { toast } from 'sonner';
 import type { Skill } from '@/types/skill';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { useSettingsStore } from '@/stores/settings';
+import { isResearchWorkspacePersona } from '@/lib/workspace-persona';
+import { useNavigate } from 'react-router-dom';
+
 
 
 
@@ -48,6 +52,17 @@ interface SkillDetailDialogProps {
   onUninstall?: (slug: string) => void;
   onOpenFolder?: (skill: Skill) => Promise<void> | void;
 }
+
+type SkillBundleManifest = {
+  id: string;
+  name: string;
+  nameZh: string;
+  description: string;
+  descriptionZh: string;
+  icon: string;
+  skills: string[];
+  recommended?: boolean;
+};
 
 function resolveSkillSourceLabel(skill: Skill, t: TFunction<'skills'>): string {
   const source = (skill.source || '').trim().toLowerCase();
@@ -392,6 +407,7 @@ function SkillDetailDialog({ skill, isOpen, onClose, onToggle, onUninstall, onOp
 }
 
 export function Skills() {
+  const navigate = useNavigate();
   const {
     skills,
     loading,
@@ -408,14 +424,18 @@ export function Skills() {
     installing
   } = useSkillsStore();
   const { t } = useTranslation('skills');
+  const language = useSettingsStore((state) => state.language);
+  const workspacePersona = useSettingsStore((state) => state.workspacePersona);
   const gatewayStatus = useGatewayStore((state) => state.status);
   const [searchQuery, setSearchQuery] = useState('');
   const [installQuery, setInstallQuery] = useState('');
   const [installSheetOpen, setInstallSheetOpen] = useState(false);
   const [selectedSkill, setSelectedSkill] = useState<Skill | null>(null);
   const [selectedSource, setSelectedSource] = useState<'all' | 'built-in' | 'marketplace'>('all');
+  const [skillBundles, setSkillBundles] = useState<SkillBundleManifest[]>([]);
 
   const isGatewayRunning = gatewayStatus.state === 'running';
+  const isResearchMode = isResearchWorkspacePersona(workspacePersona);
   const [showGatewayWarning, setShowGatewayWarning] = useState(false);
 
   useEffect(() => {
@@ -433,12 +453,29 @@ export function Skills() {
   }, [isGatewayRunning]);
 
   useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const result = await hostApiFetch<{ bundles?: SkillBundleManifest[] }>('/api/skills/bundles-manifest');
+        if (!cancelled) {
+          setSkillBundles(Array.isArray(result.bundles) ? result.bundles : []);
+        }
+      } catch {
+        if (!cancelled) {
+          setSkillBundles([]);
+        }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
     if (isGatewayRunning) {
       fetchSkills();
     }
   }, [fetchSkills, isGatewayRunning]);
 
-  const safeSkills = Array.isArray(skills) ? skills : [];
+  const safeSkills = useMemo(() => (Array.isArray(skills) ? skills : []), [skills]);
   const filteredSkills = safeSkills.filter((skill) => {
     const q = searchQuery.toLowerCase().trim();
     const matchesSearch =
@@ -471,8 +508,44 @@ export function Skills() {
     marketplace: safeSkills.filter(s => !s.isBundled).length,
   };
 
+  const getBundleTitle = useCallback((bundle: SkillBundleManifest) => (
+    language.startsWith('zh') ? bundle.nameZh || bundle.name : bundle.name
+  ), [language]);
+
+  const researchSkillKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const bundle of skillBundles) {
+      for (const skillKey of bundle.skills) {
+        keys.add(skillKey);
+      }
+    }
+    return keys;
+  }, [skillBundles]);
+
+  const researchVisibleSkills = useMemo(() => (
+    filteredSkills.filter((skill) => {
+      const candidates = [skill.id, skill.slug, skill.name].filter(Boolean) as string[];
+      return candidates.some((candidate) => researchSkillKeys.has(candidate));
+    })
+  ), [filteredSkills, researchSkillKeys]);
+
+  const skillsToRender = isResearchMode ? researchVisibleSkills : filteredSkills;
+
+  const enabledResearchSkillCount = useMemo(() => (
+    researchVisibleSkills.filter((skill) => skill.enabled).length
+  ), [researchVisibleSkills]);
+
+  const getSkillBundleLabels = useCallback((skill: Skill) => {
+    const candidates = [skill.id, skill.slug, skill.name].filter(Boolean) as string[];
+    return skillBundles
+      .filter((bundle) => candidates.some((candidate) => bundle.skills.includes(candidate)))
+      .map((bundle) => getBundleTitle(bundle));
+  }, [getBundleTitle, skillBundles]);
+
+  const buildSkillPrefill = useCallback((skillLabel: string) => `使用技能[${skillLabel}]: `, []);
+
   const bulkToggleVisible = useCallback(async (enable: boolean) => {
-    const candidates = filteredSkills.filter((skill) => !skill.isCore && skill.enabled !== enable);
+    const candidates = skillsToRender.filter((skill) => !skill.isCore && skill.enabled !== enable);
     if (candidates.length === 0) {
       toast.info(enable ? t('toast.noBatchEnableTargets') : t('toast.noBatchDisableTargets'));
       return;
@@ -498,7 +571,7 @@ export function Skills() {
       return;
     }
     toast.warning(t('toast.batchPartial', { success: succeeded, total: candidates.length }));
-  }, [disableSkill, enableSkill, filteredSkills, t]);
+}, [disableSkill, enableSkill, skillsToRender, t]);
 
   const handleToggle = useCallback(async (skillId: string, enable: boolean) => {
     try {
@@ -513,6 +586,19 @@ export function Skills() {
       toast.error(String(err));
     }
   }, [enableSkill, disableSkill, t]);
+
+  const handleUseSkill = useCallback(async (skill: Skill) => {
+    try {
+      if (isGatewayRunning && !skill.isCore && !skill.enabled) {
+        await enableSkill(skill.id);
+      }
+
+      const skillLabel = skill.name || skill.slug || skill.id;
+      navigate(`/chat?prefill=${encodeURIComponent(buildSkillPrefill(skillLabel))}`);
+    } catch (err) {
+      toast.error(String(err));
+    }
+  }, [buildSkillPrefill, enableSkill, isGatewayRunning, navigate]);
 
   const hasInstalledSkills = safeSkills.some(s => !s.isBundled);
 
@@ -648,6 +734,53 @@ export function Skills() {
           </div>
         )}
 
+        {isResearchMode && (
+          <div
+            data-testid="skills-research-workbench"
+            className="mb-6 rounded-3xl border border-black/10 bg-[linear-gradient(135deg,rgba(0,0,0,0.04),rgba(0,0,0,0.01))] p-5 dark:border-white/10 dark:bg-[linear-gradient(135deg,rgba(255,255,255,0.08),rgba(255,255,255,0.02))]"
+          >
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+              <div className="max-w-2xl">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-foreground/45">
+                  {t('researchMode.eyebrow', { defaultValue: 'FreqClaw Research Desk' })}
+                </p>
+                <h2 className="mt-2 text-[24px] font-semibold tracking-tight text-foreground">
+                  {t('researchMode.title', { defaultValue: 'Focus the workspace on research bundles and analyst workflows.' })}
+                </h2>
+                <p className="mt-2 text-[13px] leading-6 text-muted-foreground">
+                  {t('researchMode.subtitle', { defaultValue: 'Generic marketplace and low-level management controls are hidden in this mode. Use the recommended bundles above, then fine-tune individual skills below if needed.' })}
+                </p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-2xl border border-black/10 bg-white/70 px-4 py-3 dark:border-white/10 dark:bg-black/10">
+                  <div className="text-[11px] uppercase tracking-[0.18em] text-foreground/45">
+                    {t('researchMode.statsBundles', { defaultValue: 'Bundles' })}
+                  </div>
+                  <div className="mt-2 text-[22px] font-semibold text-foreground">
+                    {skillBundles.length}
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-black/10 bg-white/70 px-4 py-3 dark:border-white/10 dark:bg-black/10">
+                  <div className="text-[11px] uppercase tracking-[0.18em] text-foreground/45">
+                    {t('researchMode.statsVisible', { defaultValue: 'Visible skills' })}
+                  </div>
+                  <div className="mt-2 text-[22px] font-semibold text-foreground">
+                    {researchVisibleSkills.length}
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-black/10 bg-white/70 px-4 py-3 dark:border-white/10 dark:bg-black/10">
+                  <div className="text-[11px] uppercase tracking-[0.18em] text-foreground/45">
+                    {t('researchMode.statsEnabled', { defaultValue: 'Enabled now' })}
+                  </div>
+                  <div className="mt-2 text-[22px] font-semibold text-foreground">
+                    {enabledResearchSkillCount}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Sub Navigation and Actions */}
         <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-black/10 dark:border-white/10 pb-4 mb-4 shrink-0 gap-4">
           <div className="flex items-center flex-wrap gap-4 text-[14px]">
@@ -670,56 +803,63 @@ export function Skills() {
               )}
             </div>
 
-            <div className="flex items-center gap-6">
-              <button
-                onClick={() => setSelectedSource('all')}
-                className={cn("font-medium transition-colors flex items-center gap-1.5", selectedSource === 'all' ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
-              >
-                {t('filter.all', { count: sourceStats.all })}
-              </button>
-              <button
-                onClick={() => setSelectedSource('built-in')}
-                className={cn("font-medium transition-colors flex items-center gap-1.5", selectedSource === 'built-in' ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
-              >
-                {t('filter.builtIn', { count: sourceStats.builtIn })}
-              </button>
-              <button
-                onClick={() => setSelectedSource('marketplace')}
-                className={cn("font-medium transition-colors flex items-center gap-1.5", selectedSource === 'marketplace' ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
-              >
-                {t('filter.marketplace', { count: sourceStats.marketplace })}
-              </button>
-            </div>
+            {!isResearchMode && (
+              <div className="flex items-center gap-6" data-testid="skills-source-filters">
+                <button
+                  onClick={() => setSelectedSource('all')}
+                  className={cn("font-medium transition-colors flex items-center gap-1.5", selectedSource === 'all' ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
+                >
+                  {t('filter.all', { count: sourceStats.all })}
+                </button>
+                <button
+                  onClick={() => setSelectedSource('built-in')}
+                  className={cn("font-medium transition-colors flex items-center gap-1.5", selectedSource === 'built-in' ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
+                >
+                  {t('filter.builtIn', { count: sourceStats.builtIn })}
+                </button>
+                <button
+                  onClick={() => setSelectedSource('marketplace')}
+                  className={cn("font-medium transition-colors flex items-center gap-1.5", selectedSource === 'marketplace' ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
+                >
+                  {t('filter.marketplace', { count: sourceStats.marketplace })}
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => bulkToggleVisible(true)}
-              className="h-8 text-[13px] font-medium rounded-md px-3 border-black/10 dark:border-white/10 bg-transparent hover:bg-black/5 dark:hover:bg-white/5 shadow-none"
-            >
-              {t('actions.enableVisible')}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => bulkToggleVisible(false)}
-              className="h-8 text-[13px] font-medium rounded-md px-3 border-black/10 dark:border-white/10 bg-transparent hover:bg-black/5 dark:hover:bg-white/5 shadow-none"
-            >
-              {t('actions.disableVisible')}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setInstallQuery('');
-                setInstallSheetOpen(true);
-              }}
-              className="h-8 text-[13px] font-medium rounded-md px-3 border-black/10 dark:border-white/10 bg-transparent hover:bg-black/5 dark:hover:bg-white/5 shadow-none"
-            >
-              {t('actions.installSkill')}
-            </Button>
+            {!isResearchMode && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => bulkToggleVisible(true)}
+                  className="h-8 text-[13px] font-medium rounded-md px-3 border-black/10 dark:border-white/10 bg-transparent hover:bg-black/5 dark:hover:bg-white/5 shadow-none"
+                >
+                  {t('actions.enableVisible')}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => bulkToggleVisible(false)}
+                  className="h-8 text-[13px] font-medium rounded-md px-3 border-black/10 dark:border-white/10 bg-transparent hover:bg-black/5 dark:hover:bg-white/5 shadow-none"
+                >
+                  {t('actions.disableVisible')}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  data-testid="skills-open-install-sheet"
+                  onClick={() => {
+                    setInstallQuery('');
+                    setInstallSheetOpen(true);
+                  }}
+                  className="h-8 text-[13px] font-medium rounded-md px-3 border-black/10 dark:border-white/10 bg-transparent hover:bg-black/5 dark:hover:bg-white/5 shadow-none"
+                >
+                  {t('actions.installSkill')}
+                </Button>
+              </>
+            )}
             <Button
               variant="outline"
               size="icon"
@@ -747,15 +887,16 @@ export function Skills() {
           )}
 
           <div className="flex flex-col gap-1">
-            {filteredSkills.length === 0 ? (
+            {skillsToRender.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
                 <Puzzle className="h-10 w-10 mb-4 opacity-50" />
-                <p>{searchQuery ? t('noSkillsSearch') : t('noSkillsAvailable')}</p>
+                <p>{searchQuery ? t('noSkillsSearch') : (isResearchMode ? t('researchMode.noSkills', { defaultValue: 'No research skills are available in the current workspace.' }) : t('noSkillsAvailable'))}</p>
               </div>
             ) : (
-              filteredSkills.map((skill) => (
+              skillsToRender.map((skill) => (
                 <div
                   key={skill.id}
+                  data-testid={`skills-list-item-${skill.id}`}
                   className="group flex flex-row items-center justify-between py-3.5 px-3 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer border-b border-black/5 dark:border-white/5 last:border-0"
                   onClick={() => setSelectedSkill(skill)}
                 >
@@ -780,25 +921,51 @@ export function Skills() {
                       <p className="text-[13.5px] text-muted-foreground line-clamp-1 pr-6 leading-relaxed">
                         {skill.description}
                       </p>
-                      <div className="mt-1 flex items-center gap-2 text-[11px] text-foreground/55">
-                        <Badge variant="secondary" className="px-1.5 py-0 h-5 text-[10px] font-medium bg-black/5 dark:bg-white/10 border-0 shadow-none">
-                          {resolveSkillSourceLabel(skill, t)}
-                        </Badge>
-                        <span className="truncate font-mono">
-                          {skill.baseDir || t('detail.pathUnavailable')}
-                        </span>
-                      </div>
+                      {isResearchMode ? (
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-foreground/55">
+                          {getSkillBundleLabels(skill).slice(0, 2).map((label) => (
+                            <Badge key={`${skill.id}-${label}`} variant="secondary" className="px-1.5 py-0 h-5 text-[10px] font-medium bg-black/5 dark:bg-white/10 border-0 shadow-none">
+                              {label}
+                            </Badge>
+                          ))}
+                          {skill.isBundled && (
+                            <Badge variant="outline" className="px-1.5 py-0 h-5 text-[10px] font-medium">
+                              {t('researchMode.preinstalled', { defaultValue: 'Preinstalled' })}
+                            </Badge>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="mt-1 flex items-center gap-2 text-[11px] text-foreground/55">
+                          <Badge variant="secondary" className="px-1.5 py-0 h-5 text-[10px] font-medium bg-black/5 dark:bg-white/10 border-0 shadow-none">
+                            {resolveSkillSourceLabel(skill, t)}
+                          </Badge>
+                          <span className="truncate font-mono">
+                            {skill.baseDir || t('detail.pathUnavailable')}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-6 shrink-0" onClick={e => e.stopPropagation()}>
-                    {skill.version && (
+                  <div className="flex items-center gap-3 shrink-0" onClick={e => e.stopPropagation()}>
+                    {isResearchMode && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        data-testid={`skills-use-${skill.id}`}
+                        onClick={() => void handleUseSkill(skill)}
+                        className="rounded-full border-black/10 dark:border-white/10"
+                      >
+                        {t('bundles.use', { defaultValue: 'Use Skill' })}
+                      </Button>
+                    )}
+                    {!isResearchMode && skill.version && (
                       <span className="text-[13px] font-mono text-muted-foreground">
                         v{skill.version}
                       </span>
                     )}
                     <Switch
                       checked={skill.enabled}
-                      onCheckedChange={(checked) => handleToggle(skill.id, checked)}
+                      onCheckedChange={(checked) => void handleToggle(skill.id, checked)}
                       disabled={skill.isCore}
                     />
                   </div>

@@ -10,7 +10,7 @@ import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { SendHorizontal, Square, X, Paperclip, FileText, Film, Music, FileArchive, File, Loader2, AtSign } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { hostApiFetch } from '@/lib/host-api';
+import { getLearningMaterialContent, hostApiFetch } from '@/lib/host-api';
 import { invokeIpc } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import { useGatewayStore } from '@/stores/gateway';
@@ -18,6 +18,7 @@ import { useAgentsStore } from '@/stores/agents';
 import { useChatStore } from '@/stores/chat';
 import type { AgentSummary } from '@/types/agent';
 import { useTranslation } from 'react-i18next';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -86,6 +87,8 @@ function readFileAsBase64(file: globalThis.File): Promise<string> {
 
 export function ChatInput({ onSend, onStop, disabled = false, sending = false, isEmpty = false }: ChatInputProps) {
   const { t } = useTranslation('chat');
+  const location = useLocation();
+  const navigate = useNavigate();
   const [input, setInput] = useState('');
   const [attachments, setAttachments] = useState<FileAttachment[]>([]);
   const [targetAgentId, setTargetAgentId] = useState<string | null>(null);
@@ -112,7 +115,7 @@ export function ChatInput({ onSend, onStop, disabled = false, sending = false, i
 
   // Auto-resize textarea
   useEffect(() => {
-    if (textareaRef.current) {
+    if (input.length >= 0 && textareaRef.current) {
       textareaRef.current.style.height = 'auto';
       textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 200)}px`;
     }
@@ -124,6 +127,61 @@ export function ChatInput({ onSend, onStop, disabled = false, sending = false, i
       textareaRef.current.focus();
     }
   }, [disabled]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const prefill = params.get('prefill')?.trim();
+    if (!prefill) return;
+
+    setInput(prefill);
+    requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+      const length = prefill.length;
+      textareaRef.current?.setSelectionRange(length, length);
+    });
+
+    params.delete('prefill');
+    // Add new=1 to keep App.tsx's research-mode /chat guard satisfied
+    // (guard redirects /chat without prefill/new/session to /feature)
+    params.set('new', '1');
+    const nextSearch = params.toString();
+    navigate(
+      {
+        pathname: location.pathname,
+        search: nextSearch ? `?${nextSearch}` : '',
+      },
+      { replace: true },
+    );
+  }, [location.pathname, location.search, navigate]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const learnId = params.get('learn')?.trim();
+    if (!learnId) return;
+
+    getLearningMaterialContent(learnId)
+      .then((result) => {
+        setInput(result.content);
+        requestAnimationFrame(() => {
+          textareaRef.current?.focus();
+        });
+      })
+      .catch((err) => {
+        console.error('Failed to load learning material:', err);
+      });
+
+    params.delete('learn');
+    params.delete('prefill');
+    params.set('new', '1');
+    const nextSearch = params.toString();
+    navigate(
+      {
+        pathname: location.pathname,
+        search: nextSearch ? `?${nextSearch}` : '',
+      },
+      { replace: true },
+    );
+  }, [location.pathname, location.search, navigate]);
 
   useEffect(() => {
     if (!targetAgentId) return;
@@ -389,9 +447,6 @@ export function ChatInput({ onSend, onStop, disabled = false, sending = false, i
         "p-4 pb-6 w-full mx-auto transition-all duration-300",
         isEmpty ? "max-w-3xl" : "max-w-4xl"
       )}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
     >
       <div className="w-full">
         {/* Attachment Previews */}
@@ -489,6 +544,9 @@ export function ChatInput({ onSend, onStop, disabled = false, sending = false, i
                   isComposingRef.current = false;
                 }}
                 onPaste={handlePaste}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
                 placeholder={disabled ? t('composer.gatewayDisconnectedPlaceholder') : ''}
                 disabled={disabled}
                 className="min-h-[40px] max-h-[200px] resize-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0 shadow-none bg-transparent py-2.5 px-2 text-[15px] placeholder:text-muted-foreground/60 leading-relaxed"
@@ -600,6 +658,7 @@ function AttachmentPreview({
 
       {/* Remove button */}
       <button
+        type="button"
         onClick={onRemove}
         className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
       >

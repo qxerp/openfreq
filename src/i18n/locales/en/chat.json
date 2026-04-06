@@ -37,5 +37,24 @@
         "withinTwoWeeks": "Within 2 Weeks",
         "withinMonth": "Within 1 Month",
         "older": "Older than 1 Month"
+    },
+    "nav": {
+        "feature": "Features",
+        "skills": "Skills",
+        "cron": "Tasks",
+        "channels": "Channels",
+        "profile": "Profile",
+        "guide": "Guide"
+    },
+    "researchWorkbench": {
+        "brandTitle": "FreqClaw Research Workbench",
+        "assistantSubtitle": "Research Assistant",
+        "newChat": "+ New Chat",
+        "recentChats": "Recent Chats",
+        "recentChatsDesc": "Continue your recent conversations with the Agent",
+        "clickToContinue": "Click to continue this conversation",
+        "noHistory": "No conversation history yet. Start a new conversation.",
+        "currentMode": "Current Mode",
+        "loaded": "Loaded:"
     }
 }

@@ -1,0 +1,4 @@
+- 2026-04-06: Reused `parseJsonBody` + `sendJson` route-utils pattern for a base64 upload route and enforced 50MB decoded buffer cap before disk write to return HTTP 413 early.
+- 2026-04-06: Persisting learning material metadata in `AppSettings.learningMaterials` allows route-level add/list/delete without introducing a new store.
+- 2026-04-06: Added a GET-by-id learning-material route that reads persisted metadata first, then loads file content from disk only for allowlisted text extensions (`.txt`, `.md`, `.csv`, `.json`, `.xml`, `.html`, `.css`, `.js`, `.ts`, `.py`).
+- 2026-04-06: Following the existing ChatInput `prefill` URL-param pattern made `learn` prefill straightforward: load content, prefill textarea, focus input, then normalize URL to `?new=1`.

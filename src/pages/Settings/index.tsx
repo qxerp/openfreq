@@ -37,9 +37,12 @@ import {
   type UiTelemetryEntry,
 } from '@/lib/telemetry';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { SUPPORTED_LANGUAGES } from '@/i18n';
 import { hostApiFetch } from '@/lib/host-api';
 import { cn } from '@/lib/utils';
+import { WindConfigPanel } from '@/components/wind/WindConfigPanel';
+import { getWorkspacePersonaContextSummary, isResearchWorkspacePersona } from '@/lib/workspace-persona';
 type ControlUiInfo = {
   url: string;
   token: string;
@@ -47,12 +50,15 @@ type ControlUiInfo = {
 };
 
 export function Settings() {
+  const navigate = useNavigate();
   const { t } = useTranslation('settings');
   const {
     theme,
     setTheme,
     language,
     setLanguage,
+    workspacePersona,
+    setWorkspacePersona,
     launchAtStartup,
     setLaunchAtStartup,
     gatewayAutoStart,
@@ -120,7 +126,7 @@ export function Settings() {
       setLogContent(logs.content);
       setShowLogs(true);
     } catch {
-      setLogContent('(Failed to load logs)');
+      setLogContent(t('gateway.failedToLoadLogs'));
       setShowLogs(true);
     }
   };
@@ -198,11 +204,9 @@ export function Settings() {
       await navigator.clipboard.writeText(payload);
       toast.success(t('developer.doctorCopied'));
     } catch (error) {
-      toast.error(`Failed to copy doctor output: ${String(error)}`);
+      toast.error(t('developer.copyDoctorOutputFailed', { error: String(error) }));
     }
   };
-
-
 
   const refreshControlUiInfo = async () => {
     try {
@@ -226,7 +230,7 @@ export function Settings() {
       await navigator.clipboard.writeText(controlUiInfo.token);
       toast.success(t('developer.tokenCopied'));
     } catch (error) {
-      toast.error(`Failed to copy token: ${String(error)}`);
+      toast.error(t('developer.copyTokenFailed', { error: String(error) }));
     }
   };
 
@@ -247,7 +251,7 @@ export function Settings() {
           setOpenclawCliError(null);
         } else {
           setOpenclawCliCommand('');
-          setOpenclawCliError(result.error || 'OpenClaw CLI unavailable');
+          setOpenclawCliError(result.error || t('developer.cliUnavailable'));
         }
       } catch (error) {
         if (cancelled) return;
@@ -265,7 +269,7 @@ export function Settings() {
       await navigator.clipboard.writeText(openclawCliCommand);
       toast.success(t('developer.cmdCopied'));
     } catch (error) {
-      toast.error(`Failed to copy command: ${String(error)}`);
+      toast.error(t('developer.copyCommandFailed', { error: String(error) }));
     }
   };
 
@@ -274,7 +278,7 @@ export function Settings() {
       'openclaw:cli-installed',
       (...args: unknown[]) => {
         const installedPath = typeof args[0] === 'string' ? args[0] : '';
-        toast.success(`openclaw CLI installed at ${installedPath}`);
+        toast.success(t('developer.cliInstalled', { path: installedPath }));
       },
     );
     return () => { unsubscribe?.(); };
@@ -471,6 +475,9 @@ export function Settings() {
     );
   };
 
+  const workspacePersonaSummary = getWorkspacePersonaContextSummary(workspacePersona);
+  const isResearchMode = isResearchWorkspacePersona(workspacePersona);
+
   return (
     <div data-testid="settings-page" className="flex flex-col -m-6 dark:bg-background h-[calc(100vh-2.5rem)] overflow-hidden">
       <div className="w-full max-w-5xl mx-auto flex flex-col h-full p-10 pt-16">
@@ -539,6 +546,69 @@ export function Settings() {
                     </Button>
                   ))}
                 </div>
+              </div>
+              <div className="space-y-3" data-testid="settings-workspace-persona-section">
+                <Label className="text-[15px] font-medium text-foreground/80">{t('appearance.workspacePersona', { defaultValue: 'Workspace Persona' })}</Label>
+                <p className="text-[13px] text-muted-foreground mt-1">
+                  {t('appearance.workspacePersonaDesc', { defaultValue: 'Choose which bundled persona files are merged into the OpenClaw workspace bootstrap files.' })}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant={workspacePersona === 'clawx' ? 'secondary' : 'outline'}
+                    className={cn("rounded-full px-5 h-10 border-black/10 dark:border-white/10", workspacePersona === 'clawx' ? "bg-black/5 dark:bg-white/10 text-foreground" : "bg-transparent text-muted-foreground hover:bg-black/5 dark:hover:bg-white/5")}
+                    onClick={() => {
+                      setWorkspacePersona('clawx');
+                      navigate('/');
+                    }}
+                    data-testid="settings-workspace-persona-clawx"
+                  >
+                    {t('appearance.workspacePersonaClawx', { defaultValue: 'Classic' })}
+                  </Button>
+                  <Button
+                    variant={workspacePersona === 'freq-claw' ? 'secondary' : 'outline'}
+                    className={cn("rounded-full px-5 h-10 border-black/10 dark:border-white/10", workspacePersona === 'freq-claw' ? "bg-black/5 dark:bg-white/10 text-foreground" : "bg-transparent text-muted-foreground hover:bg-black/5 dark:hover:bg-white/5")}
+                    onClick={() => {
+                      setWorkspacePersona('freq-claw');
+                      navigate('/feature');
+                    }}
+                    data-testid="settings-workspace-persona-freq-claw"
+                  >
+                    {t('appearance.workspacePersonaFreqClaw', { defaultValue: 'FreqClaw Research' })}
+                  </Button>
+                </div>
+                <div
+                  data-testid="settings-workspace-persona-active"
+                  className="rounded-2xl border border-black/10 bg-black/5 p-4 text-[13px] text-muted-foreground dark:border-white/10 dark:bg-white/5"
+                >
+                  <p className="font-medium text-foreground">
+                    {t('appearance.workspacePersonaActive', { defaultValue: 'Current mode' })}: {' '}
+                    {workspacePersona === 'freq-claw'
+                      ? t('appearance.workspacePersonaFreqClaw', { defaultValue: 'FreqClaw Research' })
+                      : t('appearance.workspacePersonaClawx', { defaultValue: 'Classic' })}
+                  </p>
+                  <p className="mt-1">
+                    {t('appearance.workspacePersonaContextFiles', { defaultValue: 'Loaded context files' })}: {' '}
+                    <span className="font-mono text-foreground/80">{workspacePersonaSummary}</span>
+                  </p>
+                </div>
+              </div>
+              <div className="space-y-3">
+                <Label className="text-[15px] font-medium text-foreground/80">
+                  {t('appearance.salutation', { defaultValue: 'Salutation' })}
+                </Label>
+                <p className="text-[13px] text-muted-foreground mt-1">
+                  {t('appearance.salutationDesc', { defaultValue: 'How the AI addresses you.' })}
+                </p>
+                <Input
+                  data-testid="settings-salutation-input"
+                  value={useSettingsStore((s) => s.salutation)}
+                  onChange={(e) => useSettingsStore.getState().setSalutation(e.target.value)}
+                  onBlur={() => {
+                    const val = useSettingsStore.getState().salutation;
+                    useSettingsStore.getState().setSalutation(val || t('appearance.salutationDefault'));
+                  }}
+                  placeholder={t('appearance.salutationPlaceholder')}
+                />
               </div>
               <div className="flex items-center justify-between">
                 <div>
@@ -628,19 +698,21 @@ export function Settings() {
               </div>
 
 
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label className="text-[15px] font-medium text-foreground">{t('advanced.devMode')}</Label>
-                  <p className="text-[13px] text-muted-foreground mt-1">
-                    {t('advanced.devModeDesc')}
-                  </p>
+              {!isResearchMode && (
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label className="text-[15px] font-medium text-foreground">{t('advanced.devMode')}</Label>
+                    <p className="text-[13px] text-muted-foreground mt-1">
+                      {t('advanced.devModeDesc')}
+                    </p>
+                  </div>
+                  <Switch
+                    checked={devModeUnlocked}
+                    onCheckedChange={setDevModeUnlocked}
+                    data-testid="settings-dev-mode-switch"
+                  />
                 </div>
-                <Switch
-                  checked={devModeUnlocked}
-                  onCheckedChange={setDevModeUnlocked}
-                  data-testid="settings-dev-mode-switch"
-                />
-              </div>
+              )}
 
               <div className="flex items-center justify-between">
                 <div>
@@ -660,19 +732,27 @@ export function Settings() {
 
 
           {/* Developer */}
-          {devModeUnlocked && (
+          {(isResearchMode || devModeUnlocked) && (
             <>
               <Separator className="bg-black/5 dark:bg-white/5" />
               <div data-testid="settings-developer-section">
                 <h2 data-testid="settings-developer-title" className="text-3xl font-serif text-foreground mb-6 font-normal tracking-tight" style={{ fontFamily: 'Georgia, Cambria, "Times New Roman", Times, serif' }}>
-                  {t('developer.title')}
+                  {isResearchMode ? t('developer.windConfig') : t('developer.title')}
                 </h2>
                 <div className="space-y-8">
+                  {isResearchMode ? (
+                    <WindConfigPanel
+                      testIdPrefix="settings-wind"
+                      title={t('developer.windConfig')}
+                      description={t('developer.windConfigDesc')}
+                    />
+                  ) : (
+                    <>
                   {/* Gateway Proxy */}
                   <div className="space-y-4" data-testid="settings-proxy-section">
                     <div className="flex items-center justify-between">
                       <div>
-                        <Label className="text-[14px] font-medium text-foreground/80">Gateway Proxy</Label>
+                        <Label className="text-[14px] font-medium text-foreground/80">{t('gateway.proxyLabel')}</Label>
                         <p className="text-[13px] text-muted-foreground">
                           {t('gateway.proxyDesc')}
                         </p>
@@ -709,7 +789,7 @@ export function Settings() {
                               id="proxy-server"
                               value={proxyServerDraft}
                               onChange={(event) => setProxyServerDraft(event.target.value)}
-                              placeholder="http://127.0.0.1:7890"
+                              placeholder={t('gateway.proxyServerPlaceholder')}
                               className="h-10 rounded-xl bg-black/5 dark:bg-white/5 border-transparent font-mono text-[13px]"
                             />
                             <p className="text-[11px] text-muted-foreground">
@@ -723,7 +803,7 @@ export function Settings() {
                               id="proxy-http-server"
                               value={proxyHttpServerDraft}
                               onChange={(event) => setProxyHttpServerDraft(event.target.value)}
-                              placeholder={proxyServerDraft || 'http://127.0.0.1:7890'}
+                              placeholder={proxyServerDraft || t('gateway.proxyHttpServerPlaceholder')}
                               className="h-10 rounded-xl bg-black/5 dark:bg-white/5 border-transparent font-mono text-[13px]"
                             />
                             <p className="text-[11px] text-muted-foreground">
@@ -737,7 +817,7 @@ export function Settings() {
                               id="proxy-https-server"
                               value={proxyHttpsServerDraft}
                               onChange={(event) => setProxyHttpsServerDraft(event.target.value)}
-                              placeholder={proxyServerDraft || 'http://127.0.0.1:7890'}
+                              placeholder={proxyServerDraft || t('gateway.proxyHttpsServerPlaceholder')}
                               className="h-10 rounded-xl bg-black/5 dark:bg-white/5 border-transparent font-mono text-[13px]"
                             />
                             <p className="text-[11px] text-muted-foreground">
@@ -751,7 +831,7 @@ export function Settings() {
                               id="proxy-all-server"
                               value={proxyAllServerDraft}
                               onChange={(event) => setProxyAllServerDraft(event.target.value)}
-                              placeholder={proxyServerDraft || 'socks5://127.0.0.1:7891'}
+                              placeholder={proxyServerDraft || t('gateway.proxyAllServerPlaceholder')}
                               className="h-10 rounded-xl bg-black/5 dark:bg-white/5 border-transparent font-mono text-[13px]"
                             />
                             <p className="text-[11px] text-muted-foreground">
@@ -766,7 +846,7 @@ export function Settings() {
                             id="proxy-bypass"
                             value={proxyBypassRulesDraft}
                             onChange={(event) => setProxyBypassRulesDraft(event.target.value)}
-                            placeholder="<local>;localhost;127.0.0.1;::1"
+                            placeholder={t('gateway.proxyBypassPlaceholder')}
                             className="h-10 rounded-xl bg-black/5 dark:bg-white/5 border-transparent font-mono text-[13px]"
                           />
                           <p className="text-[11px] text-muted-foreground">
@@ -777,6 +857,13 @@ export function Settings() {
                       </div>
                     )}
                   </div>
+
+                  <WindConfigPanel
+                    testIdPrefix="settings-wind"
+                    title={t('developer.windConfig')}
+                    description={t('developer.windConfigDesc')}
+                  />
+
                   <div className="space-y-4 pt-4">
                     <Label className="text-[14px] font-medium text-foreground/80">{t('developer.gatewayToken')}</Label>
                     <p className="text-[13px] text-muted-foreground">
@@ -1028,6 +1115,8 @@ export function Settings() {
                       </div>
                     )}
                   </div>
+                    </>
+                  )}
                 </div>
               </div>
             </>
@@ -1091,21 +1180,21 @@ export function Settings() {
                 <Button
                   variant="link"
                   className="h-auto p-0 text-[14px] text-blue-500 hover:text-blue-600 font-medium"
-                  onClick={() => window.electron.openExternal('https://claw-x.com')}
+                  onClick={() => void window.electron.openExternal('https://claw-x.com')}
                 >
                   {t('about.docs')}
                 </Button>
                 <Button
                   variant="link"
                   className="h-auto p-0 text-[14px] text-blue-500 hover:text-blue-600 font-medium"
-                  onClick={() => window.electron.openExternal('https://github.com/ValueCell-ai/ClawX')}
+                  onClick={() => void window.electron.openExternal('https://github.com/ValueCell-ai/ClawX')}
                 >
                   {t('about.github')}
                 </Button>
                 <Button
                   variant="link"
                   className="h-auto p-0 text-[14px] text-blue-500 hover:text-blue-600 font-medium"
-                  onClick={() => window.electron.openExternal('https://icnnp7d0dymg.feishu.cn/wiki/UyfOwQ2cAiJIP6kqUW8cte5Bnlc')}
+                  onClick={() => void window.electron.openExternal('https://icnnp7d0dymg.feishu.cn/wiki/UyfOwQ2cAiJIP6kqUW8cte5Bnlc')}
                 >
                   {t('about.faq')}
                 </Button>
@@ -1120,3 +1209,4 @@ export function Settings() {
 }
 
 export default Settings;
+

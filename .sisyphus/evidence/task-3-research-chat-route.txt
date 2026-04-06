@@ -1,0 +1,53 @@
+# Task 3: Research Chat Panel Bug - Route Evidence
+
+## URL Routing Structure (App.tsx)
+
+### Research Routes (lines 201-212)
+```tsx
+{isResearchMode ? (
+  <>
+    <Route element={<ResearchWorkbenchLayout />}>
+      <Route path="/" element={<Navigate to="/feature" replace />} />
+      <Route path="/chat" element={<Chat />} />
+      <Route path="/feature" element={<ResearchFeaturePage />} />
+      <Route path="/channels" element={<ResearchChannelsPage />} />
+      <Route path="/skills" element={<ResearchSkillsPage />} />
+      <Route path="/cron" element={<ResearchTasksPage />} />
+      <Route path="/profile" element={<ResearchProfilePage />} />
+      <Route path="/guide" element={<ResearchGuidePage />} />
+    </Route>
+    ...
+  </>
+)}
+```
+
+## The Redirect useEffect (App.tsx lines 149-156)
+
+### Purpose (apparent intent)
+The redirect at lines 149-156 seems designed to:
+- Keep users on the feature page by default in research mode
+- Only allow /chat when there's an explicit intent (?new=1 for new conversations, ?prefill=... for prefilled prompts)
+
+### The Problem
+When a user clicks an **existing** conversation in the sidebar, they expect to continue that conversation. But:
+1. The click calls `navigate('/chat')` without any query params
+2. The useEffect sees `/chat` without `?new=1` or `?prefill`
+3. Redirects to `/feature`
+
+### What Should Happen
+Clicking a conversation should navigate to `/chat?session=<sessionKey>` or the useEffect should check if there's an active session being switched.
+
+## Comparison: What Works vs What Doesn't
+
+| Action | URL | Result |
+|--------|-----|--------|
+| Click "+ 新对话" | `/chat?new=1` | ✅ Stays on chat |
+| Click existing conversation | `/chat` | ❌ Redirects to `/feature` |
+| Navigate directly to `/chat` | `/chat` | ❌ Redirects to `/feature` |
+| Navigate to `/chat?prefill=...` | `/chat?prefill=...` | ✅ Stays on chat |
+
+## Suggested Fix Approach (NOT IMPLEMENTED - just documenting)
+The useEffect at lines 149-156 should also check if `switchSession` was just called with a valid session key. Options:
+1. Add `?session=<key>` param when clicking a conversation
+2. Or modify the useEffect to check if currentSessionKey is set
+3. Or change the useEffect logic entirely
