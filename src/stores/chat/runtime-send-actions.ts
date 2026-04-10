@@ -9,7 +9,7 @@ import {
   setLastChatEventAt,
   upsertImageCacheEntry,
 } from './helpers';
-import type { ChatSession, RawMessage } from './types';
+import type { ChatSendOptions, ChatSession, RawMessage } from './types';
 import type { ChatGet, ChatSet, RuntimeActions } from './store-api';
 
 function normalizeAgentId(value: string | undefined | null): string {
@@ -46,6 +46,7 @@ export function createRuntimeSendActions(set: ChatSet, get: ChatGet): Pick<Runti
       text: string,
       attachments?: Array<{ fileName: string; mimeType: string; fileSize: number; stagedPath: string; preview: string | null }>,
       targetAgentId?: string | null,
+      options?: ChatSendOptions,
     ) => {
       const trimmed = text.trim();
       if (!trimmed && (!attachments || attachments.length === 0)) return;
@@ -206,6 +207,7 @@ export function createRuntimeSendActions(set: ChatSet, get: ChatGet): Pick<Runti
               metadata: {
                 researchAssistantName,
                 salutation,
+                ...(options?.metadata ?? {}),
               },
             },
           ) as { success: boolean; result?: { runId?: string }; error?: string };
@@ -222,6 +224,7 @@ export function createRuntimeSendActions(set: ChatSet, get: ChatGet): Pick<Runti
               metadata: {
                 researchAssistantName,
                 salutation,
+                ...(options?.metadata ?? {}),
               },
             },
             CHAT_SEND_TIMEOUT_MS,

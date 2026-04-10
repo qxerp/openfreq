@@ -6,6 +6,14 @@ import { getAllSettings, getSetting, resetSettings, setSetting, type AppSettings
 import { ensureClawXContext } from '../../utils/openclaw-workspace';
 import type { HostApiContext } from '../context';
 import { parseJsonBody, sendJson } from '../route-utils';
+import { normalizeWorkbenchMode } from '../../../src/lib/workspace-persona';
+
+function normalizeSettingsKey(key: string): keyof AppSettings {
+  if (key === 'workspacePersona') {
+    return 'workbenchMode';
+  }
+  return key as keyof AppSettings;
+}
 
 async function handleProxySettingsChange(ctx: HostApiContext): Promise<void> {
   const settings = await getAllSettings();
@@ -31,8 +39,8 @@ function patchTouchesLaunchAtStartup(patch: Partial<AppSettings>): boolean {
   return Object.prototype.hasOwnProperty.call(patch, 'launchAtStartup');
 }
 
-function patchTouchesWorkspacePersona(patch: Partial<AppSettings>): boolean {
-  return Object.prototype.hasOwnProperty.call(patch, 'workspacePersona');
+function patchTouchesWorkbenchMode(patch: Partial<AppSettings>): boolean {
+  return Object.prototype.hasOwnProperty.call(patch, 'workbenchMode');
 }
 
 function triggerWorkspacePersonaRefresh(): void {
@@ -72,7 +80,7 @@ export async function handleSettingsRoutes(
       if (patchTouchesLaunchAtStartup(patch)) {
         await syncLaunchAtStartupSettingFromStore();
       }
-      if (patchTouchesWorkspacePersona(patch)) {
+      if (patchTouchesWorkbenchMode(patch)) {
         triggerWorkspacePersonaRefresh();
       }
       sendJson(res, 200, { success: true });
@@ -83,7 +91,7 @@ export async function handleSettingsRoutes(
   }
 
   if (url.pathname.startsWith('/api/settings/') && req.method === 'GET') {
-    const key = url.pathname.slice('/api/settings/'.length) as keyof AppSettings;
+    const key = normalizeSettingsKey(url.pathname.slice('/api/settings/'.length));
     try {
       sendJson(res, 200, { value: await getSetting(key) });
     } catch (error) {
@@ -93,10 +101,15 @@ export async function handleSettingsRoutes(
   }
 
   if (url.pathname.startsWith('/api/settings/') && req.method === 'PUT') {
-    const key = url.pathname.slice('/api/settings/'.length) as keyof AppSettings;
+    const key = normalizeSettingsKey(url.pathname.slice('/api/settings/'.length));
     try {
       const body = await parseJsonBody<{ value: AppSettings[keyof AppSettings] }>(req);
-      await setSetting(key, body.value);
+      await setSetting(
+        key,
+        (key === 'workbenchMode'
+          ? normalizeWorkbenchMode(body.value as string)
+          : body.value) as AppSettings[keyof AppSettings],
+      );
       if (
         key === 'proxyEnabled' ||
         key === 'proxyServer' ||
@@ -110,7 +123,7 @@ export async function handleSettingsRoutes(
       if (key === 'launchAtStartup') {
         await syncLaunchAtStartupSettingFromStore();
       }
-      if (key === 'workspacePersona') {
+      if (key === 'workbenchMode') {
         triggerWorkspacePersonaRefresh();
       }
       sendJson(res, 200, { success: true });

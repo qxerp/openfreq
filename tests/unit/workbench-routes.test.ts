@@ -1,0 +1,421 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { IncomingMessage, ServerResponse } from 'http';
+
+const getAllSettingsMock = vi.fn();
+const setSettingMock = vi.fn();
+const parseJsonBodyMock = vi.fn();
+const sendJsonMock = vi.fn();
+const loadOrCreateDeviceIdentityMock = vi.fn();
+const getPortMock = vi.fn();
+
+vi.mock('@electron/utils/store', () => ({
+  getAllSettings: (...args: unknown[]) => getAllSettingsMock(...args),
+  setSetting: (...args: unknown[]) => setSettingMock(...args),
+}));
+
+vi.mock('@electron/api/route-utils', () => ({
+  parseJsonBody: (...args: unknown[]) => parseJsonBodyMock(...args),
+  sendJson: (...args: unknown[]) => sendJsonMock(...args),
+}));
+
+vi.mock('@electron/utils/device-identity', () => ({
+  loadOrCreateDeviceIdentity: (...args: unknown[]) => loadOrCreateDeviceIdentityMock(...args),
+}));
+
+vi.mock('@electron/utils/config', () => ({
+  getPort: (...args: unknown[]) => getPortMock(...args),
+}));
+
+vi.mock('electron', () => ({
+  app: {
+    getPath: vi.fn(() => '/tmp/clawx-user-data'),
+  },
+}));
+
+describe('handleWorkbenchRoutes', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    getPortMock.mockReturnValue(13210);
+    loadOrCreateDeviceIdentityMock.mockResolvedValue({
+      deviceId: 'device-123',
+    });
+    getAllSettingsMock.mockResolvedValue({
+      workbenchMode: 'mixed',
+      excelAddinBridgeToken: 'bridge-token-123',
+      excelAddinPairingCode: 'PAIR-1234',
+      excelCompanion: {
+        status: 'ready',
+        fileName: 'quotes.csv',
+        importedAt: '2026-04-10T00:00:00.000Z',
+        sourceType: 'csv',
+        lastAction: 'handoff-chat',
+        sheets: [],
+        preview: {
+          sheetName: 'Sheet1',
+          totalRows: 3,
+          totalColumns: 3,
+          columns: ['Symbol', 'Price', 'Volume'],
+          rows: [['CU', 71230, 120]],
+          truncated: false,
+        },
+        errorMessage: null,
+      },
+      researchContext: {
+        activeExcelContext: {
+          source: 'excel-addin',
+          fileName: null,
+          workbookName: 'Live Workbook',
+          sheetName: 'Copper',
+          importedAt: '2026-04-10T00:00:00.000Z',
+          sourceType: 'live-workbook',
+          totalRows: 12,
+          totalColumns: 4,
+          columns: ['Date', 'Open', 'Close', 'Volume'],
+          previewRows: [['2026-04-10', 1, 2, 3]],
+          selection: {
+            kind: 'range',
+            name: 'Copper',
+            address: 'Copper!A1:D13',
+            rowCount: 13,
+            columnCount: 4,
+            seriesCount: null,
+          },
+        },
+        activeMaterialIds: ['mat-1'],
+        lastHandoffAt: '2026-04-10T00:01:00.000Z',
+      },
+      learningMaterials: [
+        {
+          id: 'mat-1',
+          name: 'notes.md',
+          size: 100,
+          localPath: '/tmp/notes.md',
+          addedAt: '2026-04-10T00:00:00.000Z',
+        },
+        {
+          id: 'mat-2',
+          name: 'other.md',
+          size: 80,
+          localPath: '/tmp/other.md',
+          addedAt: '2026-04-10T00:00:00.000Z',
+        },
+      ],
+      enterpriseAccess: {
+        organizationName: '',
+        accountName: '',
+        loggedIn: false,
+        loggedInAt: null,
+        deviceRegistered: false,
+        deviceRegisteredAt: null,
+        accessToken: null,
+        tokenIssuedAt: null,
+        tokenExpiresAt: null,
+        connectors: [
+          {
+            service: 'data-gateway',
+            label: 'Data Gateway',
+            transportMode: 'mock',
+            status: 'idle',
+            endpoint: 'https://enterprise.local/data-gateway',
+            lastCheckedAt: null,
+            lastError: null,
+          },
+        ],
+        auditEvents: [],
+      },
+    });
+  });
+
+  it('returns runtime payload including desktop bridge and active materials', async () => {
+    const { handleWorkbenchRoutes } = await import('@electron/api/routes/workbench');
+
+    const handled = await handleWorkbenchRoutes(
+      { method: 'GET' } as IncomingMessage,
+      {} as ServerResponse,
+      new URL('http://127.0.0.1:13210/api/workbench/runtime'),
+      {
+        gatewayManager: {
+          getStatus: () => ({ state: 'running', port: 18789 }),
+        },
+      } as never,
+    );
+
+    expect(handled).toBe(true);
+    expect(sendJsonMock).toHaveBeenCalledWith(
+      expect.anything(),
+      200,
+      expect.objectContaining({
+        desktopBridge: {
+          hostApiBaseUrl: 'http://127.0.0.1:13210',
+          excelAddinBridgeToken: 'bridge-token-123',
+          pairingCode: 'PAIR-1234',
+        },
+        researchContext: expect.objectContaining({
+          activeMaterials: [
+            expect.objectContaining({ id: 'mat-1', name: 'notes.md' }),
+          ],
+          activeExcelContext: expect.objectContaining({
+            source: 'excel-addin',
+            workbookName: 'Live Workbook',
+          }),
+        }),
+        device: {
+          deviceId: 'device-123',
+        },
+      }),
+    );
+  });
+
+  it('persists active excel context through the context route', async () => {
+    const { handleWorkbenchRoutes } = await import('@electron/api/routes/workbench');
+    parseJsonBodyMock.mockResolvedValueOnce({
+      activeExcelContext: {
+        source: 'excel-addin',
+        fileName: null,
+        workbookName: 'Workbook',
+        sheetName: 'Sheet1',
+        importedAt: '2026-04-10T00:00:00.000Z',
+        sourceType: 'live-workbook',
+        totalRows: 10,
+        totalColumns: 2,
+        columns: ['A', 'B'],
+        previewRows: [['x', 'y']],
+        selection: {
+          kind: 'table',
+          name: 'Prices',
+          address: 'Sheet1!A1:B11',
+          rowCount: 11,
+          columnCount: 2,
+          seriesCount: null,
+        },
+      },
+      activeMaterialIds: ['mat-1', 'mat-2'],
+      lastHandoffAt: '2026-04-10T00:02:00.000Z',
+    });
+
+    await handleWorkbenchRoutes(
+      { method: 'PUT' } as IncomingMessage,
+      {} as ServerResponse,
+      new URL('http://127.0.0.1:13210/api/workbench/context'),
+      {
+        gatewayManager: {
+          getStatus: () => ({ state: 'running', port: 18789 }),
+        },
+      } as never,
+    );
+
+    expect(setSettingMock).toHaveBeenCalledWith(
+      'researchContext',
+      expect.objectContaining({
+        activeMaterialIds: ['mat-1', 'mat-2'],
+        lastHandoffAt: '2026-04-10T00:02:00.000Z',
+        activeExcelContext: expect.objectContaining({
+          source: 'excel-addin',
+          workbookName: 'Workbook',
+        }),
+      }),
+    );
+  });
+
+  it('returns desktop bridge config when pairing code matches', async () => {
+    const { handleWorkbenchRoutes } = await import('@electron/api/routes/workbench');
+    parseJsonBodyMock.mockResolvedValueOnce({
+      pairingCode: 'pair-1234',
+    });
+
+    await handleWorkbenchRoutes(
+      { method: 'POST' } as IncomingMessage,
+      {} as ServerResponse,
+      new URL('http://127.0.0.1:13210/api/workbench/excel-addin/pair'),
+      {
+        gatewayManager: {
+          getStatus: () => ({ state: 'running', port: 18789 }),
+        },
+      } as never,
+    );
+
+    expect(sendJsonMock).toHaveBeenCalledWith(
+      expect.anything(),
+      200,
+      {
+        success: true,
+        desktopBridge: {
+          hostApiBaseUrl: 'http://127.0.0.1:13210',
+          excelAddinBridgeToken: 'bridge-token-123',
+        },
+      },
+    );
+  });
+
+  it('creates a placeholder enterprise session with audit event', async () => {
+    const { handleWorkbenchRoutes } = await import('@electron/api/routes/workbench');
+    parseJsonBodyMock.mockResolvedValueOnce({
+      organizationName: 'Org A',
+      accountName: 'alice',
+    });
+
+    await handleWorkbenchRoutes(
+      { method: 'POST' } as IncomingMessage,
+      {} as ServerResponse,
+      new URL('http://127.0.0.1:13210/api/workbench/enterprise-access/session'),
+      {
+        gatewayManager: {
+          getStatus: () => ({ state: 'running', port: 18789 }),
+        },
+      } as never,
+    );
+
+    expect(setSettingMock).toHaveBeenCalledWith(
+      'enterpriseAccess',
+      expect.objectContaining({
+        organizationName: 'Org A',
+        accountName: 'alice',
+        loggedIn: true,
+        accessToken: expect.stringMatching(/^ent-/),
+        auditEvents: [
+          expect.objectContaining({
+            action: 'login',
+            target: 'Org A',
+          }),
+        ],
+      }),
+    );
+  });
+
+  it('connects an enterprise connector and records audit trail', async () => {
+    const { handleWorkbenchRoutes } = await import('@electron/api/routes/workbench');
+    parseJsonBodyMock.mockResolvedValueOnce({
+      service: 'data-gateway',
+      connect: true,
+    });
+
+    await handleWorkbenchRoutes(
+      { method: 'POST' } as IncomingMessage,
+      {} as ServerResponse,
+      new URL('http://127.0.0.1:13210/api/workbench/enterprise-access/connectors'),
+      {
+        gatewayManager: {
+          getStatus: () => ({ state: 'running', port: 18789 }),
+        },
+      } as never,
+    );
+
+    expect(setSettingMock).toHaveBeenCalledWith(
+      'enterpriseAccess',
+      expect.objectContaining({
+        connectors: [
+          expect.objectContaining({
+            service: 'data-gateway',
+            status: 'connected',
+          }),
+        ],
+        auditEvents: [
+          expect.objectContaining({
+            action: 'connector-connect',
+            target: 'data-gateway',
+          }),
+        ],
+      }),
+    );
+  });
+
+  it('returns mock enterprise connector payload when connector is connected', async () => {
+    getAllSettingsMock.mockResolvedValueOnce({
+      workbenchMode: 'mixed',
+      excelAddinBridgeToken: 'bridge-token-123',
+      excelAddinPairingCode: 'PAIR-1234',
+      excelCompanion: {
+        status: 'ready',
+        fileName: 'quotes.csv',
+        importedAt: '2026-04-10T00:00:00.000Z',
+        sourceType: 'csv',
+        lastAction: 'handoff-chat',
+        sheets: [],
+        preview: {
+          sheetName: 'Sheet1',
+          totalRows: 3,
+          totalColumns: 3,
+          columns: ['Symbol', 'Price', 'Volume'],
+          rows: [['CU', 71230, 120]],
+          truncated: false,
+        },
+        errorMessage: null,
+      },
+      researchContext: {
+        activeExcelContext: null,
+        activeMaterialIds: [],
+        lastHandoffAt: null,
+      },
+      learningMaterials: [],
+      enterpriseAccess: {
+        organizationName: 'Org A',
+        accountName: 'alice',
+        loggedIn: true,
+        loggedInAt: '2026-04-10T00:00:00.000Z',
+        deviceRegistered: false,
+        deviceRegisteredAt: null,
+        accessToken: 'ent-abc',
+        tokenIssuedAt: '2026-04-10T00:00:00.000Z',
+        tokenExpiresAt: '2026-04-10T08:00:00.000Z',
+        connectors: [
+          {
+            service: 'data-gateway',
+            label: 'Data Gateway',
+            transportMode: 'mock',
+            status: 'connected',
+            endpoint: 'https://enterprise.local/data-gateway',
+            lastCheckedAt: '2026-04-10T00:00:00.000Z',
+            lastError: null,
+          },
+          {
+            service: 'template-center',
+            label: 'Template Center',
+            transportMode: 'mock',
+            status: 'idle',
+            endpoint: 'https://enterprise.local/template-center',
+            lastCheckedAt: null,
+            lastError: null,
+          },
+          {
+            service: 'report-service',
+            label: 'Report Service',
+            transportMode: 'mock',
+            status: 'idle',
+            endpoint: 'https://enterprise.local/report-service',
+            lastCheckedAt: null,
+            lastError: null,
+          },
+        ],
+        auditEvents: [],
+      },
+    });
+
+    const { handleWorkbenchRoutes } = await import('@electron/api/routes/workbench');
+    parseJsonBodyMock.mockResolvedValueOnce({
+      service: 'data-gateway',
+    });
+
+    await handleWorkbenchRoutes(
+      { method: 'POST' } as IncomingMessage,
+      {} as ServerResponse,
+      new URL('http://127.0.0.1:13210/api/workbench/enterprise-access/query'),
+      {
+        gatewayManager: {
+          getStatus: () => ({ state: 'running', port: 18789 }),
+        },
+      } as never,
+    );
+
+    expect(sendJsonMock).toHaveBeenCalledWith(
+      expect.anything(),
+      200,
+      expect.objectContaining({
+        success: true,
+        result: expect.objectContaining({
+          service: 'data-gateway',
+          summary: expect.stringContaining('Mock market dataset manifest'),
+        }),
+      }),
+    );
+  });
+});

@@ -9,6 +9,13 @@
                        "dark":  "Dark",
                        "system":  "System",
                        "language":  "Language",
+                       "workbenchMode":  "Workbench Mode",
+                       "workbenchModeDesc":  "Switch between Personal, Enterprise, and Mixed research workbench modes.",
+                       "workbenchModePersonal":  "Personal",
+                       "workbenchModeEnterprise":  "Enterprise",
+                       "workbenchModeMixed":  "Mixed",
+                       "workbenchModeActive":  "Current mode",
+                       "workbenchModeContextFiles":  "Loaded context files",
                        "workspacePersona":  "Workspace Mode",
                        "workspacePersonaDesc":  "Choose whether FreqClaw loads only the base context or the additional research persona overlays.",
                        "workspacePersonaClawx":  "Classic",
@@ -313,4 +320,3 @@
                   "faq":  "FAQ"
               }
 }
-

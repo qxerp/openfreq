@@ -187,4 +187,122 @@ describe('chat target routing', () => {
     expect(payload.message).toBe('Process the attached file(s).');
     expect(payload.media[0]?.filePath).toBe('/tmp/design.png');
   });
+
+  it('forwards excel handoff metadata on the first text send', async () => {
+    const { useChatStore } = await import('@/stores/chat');
+
+    useChatStore.setState({
+      currentSessionKey: 'agent:main:main',
+      currentAgentId: 'main',
+      sessions: [{ key: 'agent:main:main' }],
+      messages: [],
+      sessionLabels: {},
+      sessionLastActivity: {},
+      sending: false,
+      activeRunId: null,
+      streamingText: '',
+      streamingMessage: null,
+      streamingTools: [],
+      pendingFinal: false,
+      lastUserMessageAt: null,
+      pendingToolImages: [],
+      error: null,
+      loading: false,
+      thinkingLevel: null,
+      showThinking: true,
+    });
+
+    await useChatStore.getState().sendMessage(
+      'Analyze the imported sheet',
+      undefined,
+      'research',
+      {
+        metadata: {
+          excelCompanion: {
+            fileName: 'quotes.csv',
+            sheetName: 'Sheet1',
+            totalRows: 3,
+            totalColumns: 3,
+            columns: ['Symbol', 'Price', 'Volume'],
+          },
+        },
+      },
+    );
+
+    const sendCall = gatewayRpcMock.mock.calls.find(([method]) => method === 'chat.send');
+    expect(sendCall?.[1]).toMatchObject({
+      sessionKey: 'agent:research:desk',
+      metadata: {
+        excelCompanion: {
+          fileName: 'quotes.csv',
+          sheetName: 'Sheet1',
+          totalRows: 3,
+          totalColumns: 3,
+          columns: ['Symbol', 'Price', 'Volume'],
+        },
+      },
+    });
+  });
+
+  it('forwards excel handoff metadata on attachment sends', async () => {
+    const { useChatStore } = await import('@/stores/chat');
+
+    useChatStore.setState({
+      currentSessionKey: 'agent:main:main',
+      currentAgentId: 'main',
+      sessions: [{ key: 'agent:main:main' }],
+      messages: [],
+      sessionLabels: {},
+      sessionLastActivity: {},
+      sending: false,
+      activeRunId: null,
+      streamingText: '',
+      streamingMessage: null,
+      streamingTools: [],
+      pendingFinal: false,
+      lastUserMessageAt: null,
+      pendingToolImages: [],
+      error: null,
+      loading: false,
+      thinkingLevel: null,
+      showThinking: true,
+    });
+
+    await useChatStore.getState().sendMessage(
+      '',
+      [
+        {
+          fileName: 'design.png',
+          mimeType: 'image/png',
+          fileSize: 128,
+          stagedPath: '/tmp/design.png',
+          preview: 'data:image/png;base64,abc',
+        },
+      ],
+      'research',
+      {
+        metadata: {
+          excelCompanion: {
+            fileName: 'quotes.csv',
+            sheetName: 'Sheet1',
+            totalRows: 3,
+            totalColumns: 3,
+            columns: ['Symbol', 'Price', 'Volume'],
+          },
+        },
+      },
+    );
+
+    const payload = JSON.parse(
+      (hostApiFetchMock.mock.calls[0]?.[1] as { body: string }).body,
+    ) as {
+      metadata?: {
+        excelCompanion?: {
+          fileName: string;
+        };
+      };
+    };
+
+    expect(payload.metadata?.excelCompanion?.fileName).toBe('quotes.csv');
+  });
 });

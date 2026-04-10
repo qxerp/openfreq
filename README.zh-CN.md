@@ -333,6 +333,7 @@ ClawX 采用 **双进程 + Host API 统一接入架构**。渲染进程只调用
 # 开发
 pnpm run init             # 安装依赖并下载 uv
 pnpm dev                  # 以热重载模式启动（若缺失会自动准备预装技能包）
+pnpm run excel-addin:dev  # 在 https://localhost:5175 启动 Excel 任务窗格 Add-in
 
 # 代码质量
 pnpm lint                 # 运行 ESLint 检查
@@ -348,12 +349,19 @@ pnpm run comms:compare    # 将回放指标与基线阈值对比
 
 # 构建与打包
 pnpm run build:vite       # 仅构建前端
+pnpm run excel-addin:build # 构建 Excel Add-in 产物
 pnpm build                # 完整生产构建（含打包资源）
 pnpm package              # 为当前平台打包（包含预装技能资源）
 pnpm package:mac          # 为 macOS 打包
 pnpm package:win          # 为 Windows 打包
 pnpm package:linux        # 为 Linux 打包
 ```
+
+本地 Excel 桥接联调流程：
+
+- 运行 `pnpm dev` 启动桌面端 runtime 与 host API
+- 运行 `pnpm run excel-addin:dev` 启动 Excel 任务窗格静态资源
+- 在 Office 中加载 `apps/excel-addin/manifest.xml`，然后从研究工作台页面复制 Bridge JSON 并导入到 Add-in，再把 workbook 上下文推回桌面端
 
 在无头 Linux 环境下，Electron 测试需要显示服务；可使用 `xvfb-run -a pnpm run test:e2e`。
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Bot, MessageCircleMore, Puzzle, Sparkles, UserRound, Zap } from 'lucide-react';
+import { BookOpen, Building2, FileSpreadsheet, LayoutGrid, MessageSquarePlus, Settings } from 'lucide-react';
 import { TitleBar } from './TitleBar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -9,8 +9,7 @@ import logoSvg from '@/assets/logo.svg';
 import { useSettingsStore } from '@/stores/settings';
 import { useChatStore } from '@/stores/chat';
 import { useGatewayStore } from '@/stores/gateway';
-import { getWorkspacePersonaContextSummary } from '@/lib/workspace-persona';
-import { useTranslation } from 'react-i18next';
+import { getWorkbenchModeContextSummary, type WorkbenchMode } from '@/lib/workspace-persona';
 
 type SessionBucketKey =
   | 'today'
@@ -38,25 +37,24 @@ function getSessionBucket(activityMs: number, nowMs: number): SessionBucketKey {
 }
 
 const INITIAL_NOW_MS = Date.now();
+const MODE_OPTIONS: Array<{ value: WorkbenchMode; label: string }> = [
+  { value: 'personal', label: 'Personal' },
+  { value: 'enterprise', label: 'Enterprise' },
+  { value: 'mixed', label: 'Mixed' },
+];
+
+const NAV_ITEMS = [
+  { to: '/workbench', label: 'Workbench', icon: LayoutGrid, testId: 'research-nav-workbench' },
+  { to: '/excel-companion', label: 'Excel Companion', icon: FileSpreadsheet, testId: 'research-nav-excel-companion' },
+  { to: '/enterprise-access', label: 'Enterprise Access', icon: Building2, testId: 'research-nav-enterprise-access' },
+  { to: '/guide', label: 'Guide', icon: BookOpen, testId: 'research-nav-guide' },
+] as const;
 
 export function ResearchWorkbenchLayout() {
-  const { t } = useTranslation(['chat', 'settings']);
   const navigate = useNavigate();
-
-  const RESEARCH_TABS = [
-    { to: '/feature', label: t('chat:nav.feature'), icon: Sparkles },
-    { to: '/skills', label: t('chat:nav.skills'), icon: Puzzle },
-    { to: '/cron', label: t('chat:nav.cron'), icon: Zap },
-    { to: '/channels', label: t('chat:nav.channels'), icon: MessageCircleMore },
-  ] as const;
-
-  const BOTTOM_TABS = [
-    { to: '/profile', label: t('chat:nav.profile'), icon: UserRound },
-    { to: '/guide', label: t('chat:nav.guide'), icon: Bot },
-  ] as const;
   const location = useLocation();
-  const workspacePersona = useSettingsStore((state) => state.workspacePersona);
-  const researchAssistantName = useSettingsStore((s) => s.researchAssistantName);
+  const workbenchMode = useSettingsStore((state) => state.workbenchMode);
+  const setWorkbenchMode = useSettingsStore((state) => state.setWorkbenchMode);
   const sessions = useChatStore((s) => s.sessions);
   const currentSessionKey = useChatStore((s) => s.currentSessionKey);
   const sessionLabels = useChatStore((s) => s.sessionLabels);
@@ -87,16 +85,15 @@ export function ResearchWorkbenchLayout() {
     };
   }, [gatewayStatus.state, loadHistory, loadSessions]);
 
-  const workspacePersonaSummary = getWorkspacePersonaContextSummary(workspacePersona);
-
+  const modeSummary = getWorkbenchModeContextSummary(workbenchMode);
   const sessionBuckets = useMemo(() => {
     const bucketOrder: Array<{ key: SessionBucketKey; label: string }> = [
-      { key: 'today', label: t('chat:historyBuckets.today') },
-      { key: 'yesterday', label: t('chat:historyBuckets.yesterday') },
-      { key: 'withinWeek', label: t('chat:historyBuckets.withinWeek') },
-      { key: 'withinTwoWeeks', label: t('chat:historyBuckets.withinTwoWeeks') },
-      { key: 'withinMonth', label: t('chat:historyBuckets.withinMonth') },
-      { key: 'older', label: t('chat:historyBuckets.older') },
+      { key: 'today', label: '今天' },
+      { key: 'yesterday', label: '昨天' },
+      { key: 'withinWeek', label: '一周内' },
+      { key: 'withinTwoWeeks', label: '两周内' },
+      { key: 'withinMonth', label: '一个月内' },
+      { key: 'older', label: '一个月之前' },
     ];
 
     const grouped = bucketOrder.map((bucket) => ({ ...bucket, sessions: [] as typeof sessions }));
@@ -113,7 +110,7 @@ export function ResearchWorkbenchLayout() {
     }
 
     return grouped.filter((bucket) => bucket.sessions.length > 0);
-  }, [nowMs, sessionLastActivity, sessions, t]);
+  }, [nowMs, sessionLastActivity, sessions]);
 
   return (
     <div
@@ -124,12 +121,15 @@ export function ResearchWorkbenchLayout() {
 
       <div className="flex items-center gap-2 border-b border-slate-200/80 bg-[#e7ebf7]/95 px-4 py-2 text-sm dark:border-slate-800 dark:bg-[#142033]/90">
         <div className="rounded-2xl bg-white/85 px-4 py-1.5 font-semibold text-slate-800 shadow-sm dark:bg-slate-900/70 dark:text-slate-100">
-            {t('chat:researchWorkbench.brandTitle')}
+          Research Workbench
         </div>
+        <Badge className="rounded-full border-slate-200 bg-white/80 text-slate-700 shadow-none dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-200">
+          local runtime shell
+        </Badge>
       </div>
 
       <div className="flex flex-1 overflow-hidden">
-        <aside className="flex w-[350px] shrink-0 flex-col border-r border-slate-200/70 bg-white/45 px-5 py-5 backdrop-blur-sm dark:border-slate-800/80 dark:bg-slate-950/30">
+        <aside className="flex w-[360px] shrink-0 flex-col border-r border-slate-200/70 bg-white/45 px-5 py-5 backdrop-blur-sm dark:border-slate-800/80 dark:bg-slate-950/30">
           <div className="rounded-[28px] border border-white/80 bg-white/90 p-5 shadow-[0_16px_40px_rgba(124,131,177,0.12)] dark:border-slate-800/80 dark:bg-slate-900/85 dark:shadow-[0_16px_40px_rgba(0,0,0,0.28)]">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -137,8 +137,8 @@ export function ResearchWorkbenchLayout() {
                   <img src={logoSvg} alt="FreqClaw" className="h-6 w-6" />
                 </div>
                 <div>
-                  <p className="text-[22px] font-semibold leading-none text-slate-900 dark:text-slate-50">{researchAssistantName}</p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t('chat:researchWorkbench.assistantSubtitle')}</p>
+                  <p className="text-[22px] font-semibold leading-none text-slate-900 dark:text-slate-50">研究工作台</p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">最小闭环壳</p>
                 </div>
               </div>
               <Button
@@ -150,21 +150,20 @@ export function ResearchWorkbenchLayout() {
                   navigate('/chat?new=1');
                 }}
               >
-                {t('chat:researchWorkbench.newChat')}
+                <MessageSquarePlus className="mr-2 h-4 w-4" />
+                新对话
               </Button>
             </div>
 
             <div className="mt-4 flex flex-wrap gap-2">
-              {RESEARCH_TABS.map((tab) => {
+              {NAV_ITEMS.map((tab) => {
                 const Icon = tab.icon;
                 const active = location.pathname === tab.to;
                 return (
                   <NavLink
                     key={tab.to}
                     to={tab.to}
-                    data-testid={
-                      'research-nav-' + tab.to.slice(1)
-                    }
+                    data-testid={tab.testId}
                     className={cn(
                       'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition-colors',
                       active
@@ -180,10 +179,43 @@ export function ResearchWorkbenchLayout() {
             </div>
           </div>
 
+          <div className="mt-4 rounded-[24px] border border-white/80 bg-white/80 p-4 shadow-sm dark:border-slate-800/80 dark:bg-slate-900/80">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Workbench Mode</p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">切换 Personal / Enterprise / Mixed</p>
+              </div>
+              <Badge className="rounded-full border-orange-200 bg-orange-50 text-orange-800 shadow-none dark:border-slate-700 dark:bg-slate-800 dark:text-orange-200">
+                mode
+              </Badge>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {MODE_OPTIONS.map((option) => (
+                <Button
+                  key={option.value}
+                  type="button"
+                  variant={workbenchMode === option.value ? 'secondary' : 'outline'}
+                  className="rounded-full"
+                  onClick={() => setWorkbenchMode(option.value)}
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </div>
+            <p data-testid="sidebar-workspace-persona" className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+              <span className="font-medium text-slate-700 dark:text-slate-300">
+                {MODE_OPTIONS.find((option) => option.value === workbenchMode)?.label || 'Personal'}
+              </span>
+              {' · '}
+              <span className="font-medium text-slate-700 dark:text-slate-300">已加载：</span>{' '}
+              <span className="font-mono">{modeSummary}</span>
+            </p>
+          </div>
+
           <div className="mt-5 flex-1 overflow-y-auto">
             <div className="mb-3">
-              <h2 className="text-[18px] font-semibold text-slate-900 dark:text-slate-100">{t('chat:researchWorkbench.recentChats')}</h2>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t('chat:researchWorkbench.recentChatsDesc')}</p>
+              <h2 className="text-[18px] font-semibold text-slate-900 dark:text-slate-100">最近对话</h2>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">继续你最近在工作台里的会话。</p>
             </div>
 
             <div className="space-y-4">
@@ -222,7 +254,7 @@ export function ResearchWorkbenchLayout() {
                             </span>
                           </div>
                           <p className="mt-2 line-clamp-2 text-sm text-slate-500 dark:text-slate-400">
-                            {t('chat:researchWorkbench.clickToContinue')}
+                            点击继续这段对话
                           </p>
                         </button>
                       );
@@ -233,68 +265,28 @@ export function ResearchWorkbenchLayout() {
 
               {sessionBuckets.length === 0 && (
                 <div className="rounded-[24px] border border-dashed border-slate-300 bg-white/75 p-6 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-400">
-                  {t('chat:researchWorkbench.noHistory')}
+                  还没有历史对话，先开始一段新的交流吧。
                 </div>
               )}
             </div>
           </div>
 
-          <div className="mt-4 space-y-3">
-            <div className="rounded-[24px] border border-white/80 bg-white/80 p-4 shadow-sm dark:border-slate-800/80 dark:bg-slate-900/80">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{t('chat:researchWorkbench.currentMode')}</p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    {workspacePersona === 'freq-claw'
-                      ? t('settings:appearance.workspacePersonaFreqClaw', {
-                          defaultValue: 'FreqClaw Research',
-                        })
-                      : t('settings:appearance.workspacePersonaClawx', { defaultValue: 'Classic' })}
-                  </p>
-                </div>
-                <Badge className="rounded-full border-orange-200 bg-orange-50 text-orange-800 shadow-none dark:border-slate-700 dark:bg-slate-800 dark:text-orange-200">
-                  persona
-                </Badge>
-              </div>
-              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-                <span className="font-medium text-slate-700 dark:text-slate-300">{t('chat:researchWorkbench.loaded')}</span>{' '}
-                <span className="font-mono">{workspacePersonaSummary}</span>
-              </p>
-            </div>
-
-            <div className="rounded-[24px] border border-white/80 bg-white/80 p-3 shadow-sm dark:border-slate-800/80 dark:bg-slate-900/80">
-              <div className="grid grid-cols-2 gap-2">
-                {BOTTOM_TABS.map((tab) => {
-                  const Icon = tab.icon;
-                  const active = location.pathname === tab.to;
-                  return (
-                    <NavLink
-                      key={tab.to}
-                      to={tab.to}
-                      data-testid={
-                        'research-nav-' + tab.to.slice(1)
-                      }
-                      className={cn(
-                        'inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold transition-colors',
-                        active
-                          ? 'bg-orange-100 text-orange-800 dark:bg-slate-700 dark:text-orange-200'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
-                      )}
-                    >
-                      <Icon className="h-4 w-4" />
-                      <span>{tab.label}</span>
-                    </NavLink>
-                  );
-                })}
-              </div>
-            </div>
+          <div className="mt-4">
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="sidebar-nav-settings"
+              className="w-full rounded-[20px] border-slate-200 bg-white/80 justify-start dark:border-slate-700 dark:bg-slate-900/80"
+              onClick={() => navigate('/settings')}
+            >
+              <Settings className="mr-2 h-4 w-4" />
+              Settings
+            </Button>
           </div>
         </aside>
 
-        <main data-testid="main-content" className="flex-1 overflow-auto px-10 py-8">
-          <div className="mx-auto max-w-[1320px]">
-            <Outlet />
-          </div>
+        <main className="min-w-0 flex-1 overflow-y-auto px-8 py-8">
+          <Outlet />
         </main>
       </div>
     </div>

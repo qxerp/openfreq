@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures/electron';
 
-test.describe('FreqClaw research shell', () => {
-  test('shows the dedicated research workbench and keeps settings available from 我的', async ({ page }) => {
+test.describe('Research workbench shell', () => {
+  test('shows the new four-entry shell and keeps settings available separately', async ({ page }) => {
     await expect(page.getByTestId('setup-page')).toBeVisible();
 
     await page.getByTestId('setup-workspace-persona-lanfeng').click();
@@ -9,25 +9,24 @@ test.describe('FreqClaw research shell', () => {
     await expect(page.getByTestId('main-layout')).toBeVisible();
 
     const sidebar = page.getByRole('complementary');
-    await expect(sidebar.getByText('myclaw')).toBeVisible();
-    await expect(sidebar.getByRole('link', { name: '特性' })).toBeVisible();
-    await expect(sidebar.getByRole('link', { name: '技能' })).toBeVisible();
-    await expect(sidebar.getByRole('link', { name: '任务' })).toBeVisible();
-    await expect(sidebar.getByRole('link', { name: '连接' })).toBeVisible();
+    await expect(sidebar.getByText('研究工作台')).toBeVisible();
+    await expect(page.getByTestId('research-nav-workbench')).toBeVisible();
+    await expect(page.getByTestId('research-nav-excel-companion')).toBeVisible();
+    await expect(page.getByTestId('research-nav-enterprise-access')).toBeVisible();
+    await expect(page.getByTestId('research-nav-guide')).toBeVisible();
 
-    await sidebar.getByRole('link', { name: '我的' }).click();
-    await expect(page.getByTestId('research-profile-page')).toBeVisible();
+    await page.getByTestId('sidebar-nav-settings').click();
     await expect(page.getByTestId('settings-page')).toBeVisible();
     await expect(page.getByTestId('settings-workspace-persona-section')).toBeVisible();
 
-    await sidebar.getByRole('link', { name: '养虾指南' }).click();
+    await page.goto(page.url().replace(/\/[^/]*$/, '/guide'));
     await expect(page.getByTestId('research-guide-page')).toBeVisible();
-    await expect(page.getByText('参考 WinClaw 本地帮助中心整理的使用、接入与排障入口。')).toBeVisible();
+    await expect(page.getByText('研究工作台壳的当前范围说明与排障入口。')).toBeVisible();
 
     await page.evaluate(() => {
       window.location.hash = '#/models';
     });
 
-    await expect.poll(async () => await page.evaluate(() => window.location.hash)).toBe('#/feature');
+    await expect.poll(async () => await page.evaluate(() => window.location.hash)).toBe('#/workbench');
   });
 });

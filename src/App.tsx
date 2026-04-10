@@ -10,26 +10,17 @@ import i18n from './i18n';
 import { MainLayout } from './components/layout/MainLayout';
 import { ResearchWorkbenchLayout } from './components/layout/ResearchWorkbenchLayout';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { Models } from './pages/Models';
 import { Chat } from './pages/Chat';
-import { Agents } from './pages/Agents';
-import { Channels } from './pages/Channels';
-import { Skills } from './pages/Skills';
-import { Cron } from './pages/Cron';
 import { Settings } from './pages/Settings';
 import { Setup } from './pages/Setup';
-import { ResearchFeaturePage } from './pages/ResearchWorkbench/FeaturePage';
-import { ResearchProfilePage } from './pages/ResearchWorkbench/ProfilePage';
+import { ResearchWorkbenchPage } from './pages/ResearchWorkbench/WorkbenchPage';
+import { ResearchExcelCompanionPage } from './pages/ResearchWorkbench/ExcelCompanionPage';
+import { ResearchEnterpriseAccessPage } from './pages/ResearchWorkbench/EnterpriseAccessPage';
 import { ResearchGuidePage } from './pages/ResearchWorkbench/GuidePage';
-import { ResearchSkillsPage } from './pages/ResearchWorkbench/SkillsPage';
-import { ResearchChannelsPage } from './pages/ResearchWorkbench/ChannelsPage';
-import { ResearchTasksPage } from './pages/ResearchWorkbench/TasksPage';
 import { useSettingsStore } from './stores/settings';
 import { useGatewayStore } from './stores/gateway';
 import { useProviderStore } from './stores/providers';
 import { applyGatewayTransportPreference } from './lib/api-client';
-import { isResearchWorkspacePersona } from './lib/workspace-persona';
-
 
 /**
  * Error Boundary to catch and display React rendering errors
@@ -103,12 +94,9 @@ function App() {
   const initSettings = useSettingsStore((state) => state.init);
   const theme = useSettingsStore((state) => state.theme);
   const language = useSettingsStore((state) => state.language);
-  const workspacePersona = useSettingsStore((state) => state.workspacePersona);
   const setupComplete = useSettingsStore((state) => state.setupComplete);
   const initGateway = useGatewayStore((state) => state.init);
   const initProviders = useProviderStore((state) => state.init);
-  const isResearchMode = isResearchWorkspacePersona(workspacePersona);
-
   useEffect(() => {
     initSettings();
   }, [initSettings]);
@@ -136,24 +124,6 @@ function App() {
       navigate('/setup');
     }
   }, [setupComplete, skipSetupForE2E, location.pathname, navigate]);
-
-  useEffect(() => {
-    if (!isResearchMode) return;
-
-    const hiddenPaths = ['/models', '/agents'];
-    if (hiddenPaths.some((path) => location.pathname === path || location.pathname.startsWith(`${path}/`))) {
-      navigate('/chat', { replace: true });
-    }
-  }, [isResearchMode, location.pathname, navigate]);
-
-  useEffect(() => {
-    if (!isResearchMode) return;
-    if (location.pathname !== '/chat') return;
-    const params = new URLSearchParams(location.search);
-    if (params.has('prefill') || params.has('new') || params.has('session')) return;
-
-    navigate('/feature', { replace: true });
-  }, [isResearchMode, location.pathname, location.search, navigate]);
 
   // Listen for navigation events from main process
   useEffect(() => {
@@ -197,35 +167,25 @@ function App() {
       <TooltipProvider delayDuration={300}>
         <Routes>
           <Route path="/setup/*" element={<Setup />} />
+          <Route element={<ResearchWorkbenchLayout />}>
+            <Route path="/" element={<Navigate to="/workbench" replace />} />
+            <Route path="/workbench" element={<ResearchWorkbenchPage />} />
+            <Route path="/chat" element={<Chat />} />
+            <Route path="/excel-companion" element={<ResearchExcelCompanionPage />} />
+            <Route path="/enterprise-access" element={<ResearchEnterpriseAccessPage />} />
+            <Route path="/guide" element={<ResearchGuidePage />} />
+            <Route path="/feature" element={<Navigate to="/workbench" replace />} />
+            <Route path="/profile" element={<Navigate to="/enterprise-access" replace />} />
+            <Route path="/channels" element={<Navigate to="/workbench" replace />} />
+            <Route path="/skills" element={<Navigate to="/workbench" replace />} />
+            <Route path="/cron" element={<Navigate to="/workbench" replace />} />
+            <Route path="/models" element={<Navigate to="/workbench" replace />} />
+            <Route path="/agents" element={<Navigate to="/workbench" replace />} />
+          </Route>
 
-          {isResearchMode ? (
-            <>
-              <Route element={<ResearchWorkbenchLayout />}>
-                <Route path="/" element={<Navigate to="/feature" replace />} />
-                <Route path="/chat" element={<Chat />} />
-                <Route path="/feature" element={<ResearchFeaturePage />} />
-                <Route path="/channels" element={<ResearchChannelsPage />} />
-                <Route path="/skills" element={<ResearchSkillsPage />} />
-                <Route path="/cron" element={<ResearchTasksPage />} />
-                <Route path="/profile" element={<ResearchProfilePage />} />
-                <Route path="/guide" element={<ResearchGuidePage />} />
-              </Route>
-
-              <Route element={<MainLayout />}>
-                <Route path="/settings/*" element={<Settings />} />
-              </Route>
-            </>
-          ) : (
-            <Route element={<MainLayout />}>
-              <Route path="/" element={<Chat />} />
-              <Route path="/models" element={<Models />} />
-              <Route path="/agents" element={<Agents />} />
-              <Route path="/channels" element={<Channels />} />
-              <Route path="/skills" element={<Skills />} />
-              <Route path="/cron" element={<Cron />} />
-              <Route path="/settings/*" element={<Settings />} />
-            </Route>
-          )}
+          <Route element={<MainLayout />}>
+            <Route path="/settings/*" element={<Settings />} />
+          </Route>
         </Routes>
 
         {/* Global toast notifications */}

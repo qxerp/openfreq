@@ -7,11 +7,13 @@ import { create } from 'zustand';
 import { hostApiFetch } from '@/lib/host-api';
 import { useGatewayStore } from './gateway';
 import { useAgentsStore } from './agents';
+import { useSettingsStore } from './settings';
 import { buildCronSessionHistoryPath, isCronSessionKey } from './chat/cron-session-utils';
 import {
   DEFAULT_CANONICAL_PREFIX,
   DEFAULT_SESSION_KEY,
   type AttachedFileMeta,
+  type ChatSendOptions,
   type ChatSession,
   type ChatState,
   type ContentBlock,
@@ -1514,6 +1516,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     text: string,
     attachments?: Array<{ fileName: string; mimeType: string; fileSize: number; stagedPath: string; preview: string | null }>,
     targetAgentId?: string | null,
+    options?: ChatSendOptions,
   ) => {
     const trimmed = text.trim();
     if (!trimmed && (!attachments || attachments.length === 0)) return;
@@ -1640,6 +1643,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       const CHAT_SEND_TIMEOUT_MS = 120_000;
 
       if (hasMedia) {
+        const { researchAssistantName, salutation } = useSettingsStore.getState();
         result = await hostApiFetch<{ success: boolean; result?: { runId?: string }; error?: string }>(
           '/api/chat/send-with-media',
           {
@@ -1654,10 +1658,16 @@ export const useChatStore = create<ChatState>((set, get) => ({
                 mimeType: a.mimeType,
                 fileName: a.fileName,
               })),
+              metadata: {
+                researchAssistantName,
+                salutation,
+                ...(options?.metadata ?? {}),
+              },
             }),
           },
         );
       } else {
+        const { researchAssistantName, salutation } = useSettingsStore.getState();
         const rpcResult = await useGatewayStore.getState().rpc<{ runId?: string }>(
           'chat.send',
           {
@@ -1665,6 +1675,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
             message: trimmed,
             deliver: false,
             idempotencyKey,
+            metadata: {
+              researchAssistantName,
+              salutation,
+              ...(options?.metadata ?? {}),
+            },
           },
           CHAT_SEND_TIMEOUT_MS,
         );

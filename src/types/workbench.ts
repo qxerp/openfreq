@@ -1,0 +1,108 @@
+import type { GatewayStatus } from './gateway';
+import type { LearningMaterial } from '@/lib/host-api';
+import type { WorkbenchMode } from '@/lib/workspace-persona';
+import type { ExcelContextPayload } from '../../shared/excel-context';
+
+export type ExcelCompanionStatus = 'idle' | 'ready' | 'error';
+export type ExcelCompanionSourceType = 'xlsx' | 'xls' | 'csv' | null;
+export type ExcelCompanionAction = 'import' | 'clear' | 'handoff-workbench' | 'handoff-chat' | null;
+export type ExcelPreviewCell = string | number | boolean | null;
+
+export interface ExcelSheetSummary {
+  name: string;
+  rowCount: number;
+  columnCount: number;
+}
+
+export interface ExcelPreviewTable {
+  sheetName: string;
+  totalRows: number;
+  totalColumns: number;
+  columns: string[];
+  rows: ExcelPreviewCell[][];
+  truncated: boolean;
+}
+
+export type ExcelChatContext = ExcelContextPayload;
+
+export interface ExcelCompanionState {
+  status: ExcelCompanionStatus;
+  fileName: string | null;
+  importedAt: string | null;
+  sourceType: ExcelCompanionSourceType;
+  lastAction: ExcelCompanionAction;
+  sheets: ExcelSheetSummary[];
+  preview: ExcelPreviewTable | null;
+  errorMessage: string | null;
+}
+
+export interface EnterpriseAccessState {
+  organizationName: string;
+  accountName: string;
+  loggedIn: boolean;
+  loggedInAt: string | null;
+  deviceRegistered: boolean;
+  deviceRegisteredAt: string | null;
+  accessToken: string | null;
+  tokenIssuedAt: string | null;
+  tokenExpiresAt: string | null;
+  connectors: EnterpriseConnectorState[];
+  auditEvents: EnterpriseAuditEvent[];
+}
+
+export interface EnterpriseConnectorState {
+  service: 'data-gateway' | 'template-center' | 'report-service';
+  label: string;
+  transportMode: 'mock' | 'http';
+  status: 'idle' | 'connected' | 'error';
+  endpoint: string;
+  lastCheckedAt: string | null;
+  lastError: string | null;
+}
+
+export interface EnterpriseAuditEvent {
+  id: string;
+  action:
+    | 'login'
+    | 'logout'
+    | 'device-register'
+    | 'device-revoke'
+    | 'token-refresh'
+    | 'connector-connect'
+    | 'connector-disconnect';
+  target: string;
+  actor: string;
+  at: string;
+  detail: string;
+}
+
+export interface EnterpriseConnectorMockResult {
+  service: EnterpriseConnectorState['service'];
+  generatedAt: string;
+  summary: string;
+  payload: Record<string, unknown>;
+}
+
+export interface ResearchContextState {
+  activeExcelContext: ExcelChatContext | null;
+  activeMaterialIds: string[];
+  activeMaterials: LearningMaterial[];
+  lastHandoffAt: string | null;
+}
+
+export interface WorkbenchRuntimePayload {
+  mode: WorkbenchMode;
+  gateway: GatewayStatus;
+  desktopBridge: {
+    hostApiBaseUrl: string;
+    excelAddinBridgeToken: string;
+    pairingCode: string;
+  };
+  excelCompanion: ExcelCompanionState;
+  learningMaterials: LearningMaterial[];
+  researchContext: ResearchContextState;
+  enterpriseAccess: EnterpriseAccessState;
+  device: {
+    deviceId: string;
+  };
+}

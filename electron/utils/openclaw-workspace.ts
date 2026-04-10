@@ -11,11 +11,12 @@ import { homedir } from 'os';
 import { logger } from './logger';
 import { getResourcesDir } from './paths';
 import { getSetting } from './store';
+import { normalizeWorkbenchMode } from '../../src/lib/workspace-persona';
 
 const CLAWX_BEGIN = '<!-- clawx:begin -->';
 const CLAWX_END = '<!-- clawx:end -->';
 const CONTEXT_SUFFIXES = ['.clawx.md', '.lanfeng.md'] as const;
-export type WorkspacePersona = 'clawx' | 'lanfeng';
+export type WorkspacePersona = 'personal' | 'mixed';
 
 // ── Helpers ──────────────────────────────────────────────────────
 
@@ -47,7 +48,7 @@ export function mergeClawXSection(existing: string, section: string): string {
 }
 
 export function getContextSuffixesForPersona(persona: WorkspacePersona): Array<typeof CONTEXT_SUFFIXES[number]> {
-  return persona === 'lanfeng'
+  return persona === 'mixed'
     ? ['.clawx.md', '.lanfeng.md']
     : ['.clawx.md'];
 }
@@ -153,10 +154,10 @@ export async function repairClawXOnlyBootstrapFiles(): Promise<void> {
  */
 async function getWorkspacePersona(): Promise<WorkspacePersona> {
   try {
-    const persona = await getSetting('workspacePersona');
-    return persona === 'lanfeng' ? 'lanfeng' : 'clawx';
+    const mode = normalizeWorkbenchMode(await getSetting('workbenchMode'));
+    return mode === 'mixed' ? 'mixed' : 'personal';
   } catch {
-    return 'clawx';
+    return 'personal';
   }
 }
 
@@ -173,10 +174,10 @@ async function mergeClawXContextOnce(persona: WorkspacePersona): Promise<number>
     files = (await readdir(contextDir))
       .filter((f) => suffixes.some((suffix) => f.endsWith(suffix)))
       .sort((a, b) => {
-        const aIsWind = a.endsWith('.lanfeng.md');
-        const bIsWind = b.endsWith('.lanfeng.md');
-        if (aIsWind !== bIsWind) {
-          return aIsWind ? 1 : -1;
+        const aIsResearch = a.endsWith('.lanfeng.md');
+        const bIsResearch = b.endsWith('.lanfeng.md');
+        if (aIsResearch !== bIsResearch) {
+          return aIsResearch ? 1 : -1;
         }
         return a.localeCompare(b);
       });
@@ -239,5 +240,3 @@ export async function ensureClawXContext(): Promise<void> {
 
   logger.warn(`ClawX context merge: ${skipped} file(s) still missing after ${MAX_RETRIES} retries`);
 }
-
-

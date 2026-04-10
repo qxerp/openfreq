@@ -1,0 +1,349 @@
+import { useEffect, useRef, useState } from 'react';
+import { FileSpreadsheet, LoaderCircle, MessageSquareText, Rows3, Trash2, Upload } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { hostApiFetch } from '@/lib/host-api';
+import type { ExcelCompanionState, WorkbenchRuntimePayload } from '@/types/workbench';
+import { toast } from 'sonner';
+import type { ExcelContextPayload } from '../../../shared/excel-context';
+
+function createEmptyState(): ExcelCompanionState {
+  return {
+    status: 'idle',
+    fileName: null,
+    importedAt: null,
+    sourceType: null,
+    lastAction: null,
+    sheets: [],
+    preview: null,
+    errorMessage: null,
+  };
+}
+
+async function readFileAsBase64(file: File): Promise<string> {
+  return await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const raw = reader.result as string;
+      const base64 = raw.split(',')[1] ?? raw;
+      if (!base64) {
+        reject(new Error('无法读取所选文件。'));
+        return;
+      }
+      resolve(base64);
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('文件读取失败。'));
+    reader.readAsDataURL(file);
+  });
+}
+
+export function ResearchExcelCompanionPage() {
+  const navigate = useNavigate();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [state, setState] = useState<ExcelCompanionState>(createEmptyState);
+  const [isImporting, setIsImporting] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void hostApiFetch<WorkbenchRuntimePayload>('/api/workbench/runtime')
+      .then((result) => {
+        if (!cancelled) {
+          setState(result.excelCompanion);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const updateAction = async (action: NonNullable<ExcelCompanionState['lastAction']>, successMessage?: string) => {
+    const result = await hostApiFetch<{ state: ExcelCompanionState }>('/api/workbench/excel-companion/action', {
+      method: 'POST',
+      body: JSON.stringify({ action }),
+    });
+    setState(result.state);
+    if (successMessage) {
+      toast.success(successMessage);
+    }
+  };
+
+  const clearSession = async () => {
+    const result = await hostApiFetch<{ state: ExcelCompanionState }>('/api/workbench/excel-companion/clear', {
+      method: 'POST',
+    });
+    setState(result.state);
+    toast.success('已清空 Excel Companion 导入记录');
+  };
+
+  const persistResearchContext = async (payload: { activeExcelContext?: ExcelContextPayload | null; lastHandoffAt?: string | null }) => {
+    await hostApiFetch('/api/workbench/context', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  };
+
+  const buildDesktopExcelContext = (): ExcelContextPayload | null => {
+    if (!state.fileName || !preview) {
+      return null;
+    }
+    return {
+      source: 'desktop-file',
+      fileName: state.fileName,
+      workbookName: state.fileName,
+      sheetName: preview.sheetName,
+      importedAt: state.importedAt,
+      sourceType: state.sourceType ?? null,
+      totalRows: preview.totalRows,
+      totalColumns: preview.totalColumns,
+      columns: preview.columns,
+      previewRows: preview.rows,
+      selection: {
+        kind: 'worksheet',
+        name: preview.sheetName,
+        address: null,
+        rowCount: preview.totalRows,
+        columnCount: preview.totalColumns,
+        seriesCount: null,
+      },
+    };
+  };
+
+  const importFile = async (file: File) => {
+    setIsImporting(true);
+    try {
+      const base64 = await readFileAsBase64(file);
+      const result = await hostApiFetch<{ state: ExcelCompanionState; success: boolean; error?: string }>(
+        '/api/workbench/excel-companion/import',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            fileName: file.name,
+            base64,
+          }),
+        },
+      );
+      setState(result.state);
+      if (result.success && result.state.status === 'ready') {
+        toast.success('已导入 Excel 预览');
+        return;
+      }
+      toast.error(result.error || result.state.errorMessage || 'Excel 文件解析失败');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Excel 文件导入失败');
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
+  const preview = state.preview;
+
+  return (
+    <div className="space-y-6" data-testid="research-excel-companion-page">
+      <section className="rounded-[32px] border border-white/90 bg-white/88 p-8 shadow-[0_20px_50px_rgba(113,123,178,0.10)] dark:border-slate-800/80 dark:bg-slate-900/85 dark:shadow-[0_20px_50px_rgba(0,0,0,0.28)]">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-[34px] font-semibold tracking-tight text-slate-900 dark:text-slate-50">Excel Companion</h1>
+            <p className="mt-3 max-w-2xl text-[15px] leading-8 text-slate-600 dark:text-slate-300">
+              Phase 2 改为真实本地闭环：导入 Excel / CSV、在本地解析工作表摘要与样例行，并把结果交给后续分析入口。
+            </p>
+          </div>
+          <div className="rounded-2xl bg-emerald-50 p-3 text-emerald-700 dark:bg-slate-800 dark:text-emerald-300">
+            <FileSpreadsheet className="h-5 w-5" />
+          </div>
+        </div>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".xlsx,.xls,.csv"
+          data-testid="research-excel-file-input"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            void importFile(file);
+            event.currentTarget.value = '';
+          }}
+        />
+
+        <div className="mt-6 grid gap-4 xl:grid-cols-[1.4fr_0.6fr]">
+          <article className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
+            <p className="text-sm text-slate-400 dark:text-slate-500">最近一次导入</p>
+            <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
+              {state.fileName || '尚未选择文件'}
+            </p>
+            <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+              {state.importedAt
+                ? `导入时间：${new Date(state.importedAt).toLocaleString('zh-CN')}`
+                : '支持 .xlsx、.xls、.csv，本地解析后只保留预览摘要。'}
+            </p>
+          </article>
+          <article className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
+            <p className="text-sm text-slate-400 dark:text-slate-500">当前状态</p>
+            <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
+              {isImporting
+                ? '正在导入'
+                : state.status === 'ready'
+                  ? '可预览'
+                  : state.status === 'error'
+                    ? '导入失败'
+                    : '等待导入'}
+            </p>
+            <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+              {state.errorMessage || (preview ? `当前预览：${preview.sheetName} / ${preview.totalRows} 行` : '导入后可查看工作表、列与样例数据。')}
+            </p>
+          </article>
+        </div>
+
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Button
+            type="button"
+            className="rounded-full"
+            data-testid="research-excel-import-button"
+            disabled={isImporting}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            {isImporting ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+            {isImporting ? '导入中…' : '选择本地 Excel'}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="rounded-full"
+            disabled={!preview}
+          data-testid="research-excel-open-workbench"
+          onClick={() => {
+              const activeExcelContext = buildDesktopExcelContext();
+              if (!activeExcelContext) {
+                return;
+              }
+              void persistResearchContext({ activeExcelContext });
+              void updateAction('handoff-workbench', '已将当前数据集标记为工作台上下文');
+            }}
+          >
+            <Rows3 className="mr-2 h-4 w-4" />
+            标记到工作台
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="rounded-full"
+            disabled={!preview}
+          data-testid="research-excel-open-chat"
+          onClick={() => {
+              const now = new Date().toISOString();
+              const activeExcelContext = buildDesktopExcelContext();
+              if (!activeExcelContext) {
+                return;
+              }
+              void persistResearchContext({ activeExcelContext, lastHandoffAt: now });
+              void updateAction('handoff-chat', '已把当前数据集作为后续分析入口');
+              navigate('/chat?new=1&excel=1');
+            }}
+          >
+            <MessageSquareText className="mr-2 h-4 w-4" />
+            发起后续分析
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="rounded-full"
+            data-testid="research-excel-clear-button"
+            onClick={() => void clearSession()}
+          >
+            <Trash2 className="mr-2 h-4 w-4" />
+            清空导入
+          </Button>
+        </div>
+
+        <div className="mt-6 grid gap-4 xl:grid-cols-[0.9fr_1.1fr]">
+          <article className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
+            <p className="text-sm text-slate-400 dark:text-slate-500">工作表摘要</p>
+            {state.sheets.length > 0 ? (
+              <div className="mt-3 space-y-3" data-testid="research-excel-sheet-list">
+                {state.sheets.map((sheet) => (
+                  <div
+                    key={sheet.name}
+                    className="rounded-2xl border border-slate-200/80 bg-white/70 px-4 py-3 dark:border-slate-700 dark:bg-slate-900/60"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{sheet.name}</p>
+                      {preview?.sheetName === sheet.name ? (
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                          当前预览
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                      {sheet.rowCount} 行 / {sheet.columnCount} 列
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-3 text-sm leading-7 text-slate-500 dark:text-slate-400">
+                导入后会显示工作表名、行列数量和当前预览位置。
+              </p>
+            )}
+          </article>
+
+          <article className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm text-slate-400 dark:text-slate-500">样例预览</p>
+                <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                  {preview
+                    ? `${preview.sheetName} / ${preview.totalRows} 行 / ${preview.totalColumns} 列`
+                    : '还没有可显示的结构化预览。'}
+                </p>
+              </div>
+            </div>
+
+            {preview ? (
+              <div className="mt-4 overflow-x-auto" data-testid="research-excel-preview-table">
+                <table className="min-w-full border-separate border-spacing-0 overflow-hidden rounded-2xl">
+                  <thead>
+                    <tr>
+                      {preview.columns.map((column) => (
+                        <th
+                          key={column}
+                          className="border-b border-slate-200 bg-slate-100 px-3 py-2 text-left text-xs font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                        >
+                          {column}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {preview.rows.map((row, rowIndex) => (
+                      <tr key={`${preview.sheetName}-${rowIndex}`}>
+                        {row.map((cell, cellIndex) => (
+                          <td
+                            key={`${preview.sheetName}-${rowIndex}-${cellIndex}`}
+                            className="border-b border-slate-200/80 px-3 py-2 text-sm text-slate-700 dark:border-slate-800 dark:text-slate-200"
+                          >
+                            {cell == null ? '—' : String(cell)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {preview.truncated ? (
+                  <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                    预览已裁剪为前 20 行、前 12 列，完整数据保留在本地文件中。
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              <p className="mt-4 text-sm leading-7 text-slate-500 dark:text-slate-400">
+                选择本地文件后，这里会展示列名和样例数据，用于确认结构是否正确。
+              </p>
+            )}
+          </article>
+        </div>
+      </section>
+    </div>
+  );
+}
