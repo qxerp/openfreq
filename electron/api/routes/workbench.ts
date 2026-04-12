@@ -136,6 +136,34 @@ export async function handleWorkbenchRoutes(
     return true;
   }
 
+  if (url.pathname === '/api/workbench/excel-companion/select-sheet' && req.method === 'POST') {
+    const body = await parseJsonBody<{ sheetName?: string }>(req);
+    const sheetName = body.sheetName?.trim();
+    if (!sheetName) {
+      sendJson(res, 400, { success: false, error: 'sheetName is required' });
+      return true;
+    }
+
+    const settings = await getAllSettings();
+    const targetPreview = settings.excelCompanion.previews.find((entry) => entry.sheetName === sheetName);
+    if (!targetPreview) {
+      sendJson(res, 404, { success: false, error: 'sheet not found' });
+      return true;
+    }
+
+    const nextState = {
+      ...settings.excelCompanion,
+      selectedSheetName: targetPreview.sheetName,
+      analysisScope: 'worksheet' as const,
+      rangeStartRow: 1,
+      rangeEndRow: targetPreview.rows.length,
+      preview: targetPreview,
+    };
+    await setSetting('excelCompanion', nextState);
+    sendJson(res, 200, { success: true, state: nextState });
+    return true;
+  }
+
   if (url.pathname === '/api/workbench/context' && req.method === 'PUT') {
     const body = await parseJsonBody<Partial<AppSettings['researchContext']>>(req);
     const settings = await getAllSettings();

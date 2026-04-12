@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { FileSpreadsheet, LoaderCircle, MessageSquareText, Rows3, Trash2, Upload } from 'lucide-react';
+import { FileSpreadsheet, LoaderCircle, MessageSquareText, Rows3, Rows4, Trash2, Upload } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { hostApiFetch } from '@/lib/host-api';
 import type { ExcelCompanionState, WorkbenchRuntimePayload } from '@/types/workbench';
 import { toast } from 'sonner';
@@ -14,7 +15,12 @@ function createEmptyState(): ExcelCompanionState {
     importedAt: null,
     sourceType: null,
     lastAction: null,
+    selectedSheetName: null,
+    analysisScope: 'worksheet',
+    rangeStartRow: null,
+    rangeEndRow: null,
     sheets: [],
+    previews: [],
     preview: null,
     errorMessage: null,
   };
@@ -35,6 +41,19 @@ async function readFileAsBase64(file: File): Promise<string> {
     reader.onerror = () => reject(reader.error ?? new Error('文件读取失败。'));
     reader.readAsDataURL(file);
   });
+}
+
+function toExcelColumnLabel(columnIndex: number): string {
+  let remaining = columnIndex + 1;
+  let label = '';
+
+  while (remaining > 0) {
+    const remainder = (remaining - 1) % 26;
+    label = String.fromCharCode(65 + remainder) + label;
+    remaining = Math.floor((remaining - 1) / 26);
+  }
+
+  return label;
 }
 
 export function ResearchExcelCompanionPage() {
@@ -68,6 +87,22 @@ export function ResearchExcelCompanionPage() {
     }
   };
 
+  const selectSheet = async (sheetName: string) => {
+    const result = await hostApiFetch<{ state: ExcelCompanionState }>('/api/workbench/excel-companion/select-sheet', {
+      method: 'POST',
+      body: JSON.stringify({ sheetName }),
+    });
+    setState(result.state);
+  };
+
+  const updateSelectionScope = async (patch: Partial<Pick<ExcelCompanionState, 'analysisScope' | 'rangeStartRow' | 'rangeEndRow'>>) => {
+    const result = await hostApiFetch<{ state: ExcelCompanionState }>('/api/workbench/excel-companion', {
+      method: 'PUT',
+      body: JSON.stringify(patch),
+    });
+    setState(result.state);
+  };
+
   const clearSession = async () => {
     const result = await hostApiFetch<{ state: ExcelCompanionState }>('/api/workbench/excel-companion/clear', {
       method: 'POST',
@@ -86,6 +121,34 @@ export function ResearchExcelCompanionPage() {
   const buildDesktopExcelContext = (): ExcelContextPayload | null => {
     if (!state.fileName || !preview) {
       return null;
+    }
+    if (state.analysisScope === 'range') {
+      const previewRowCount = preview.rows.length;
+      const startRow = Math.min(Math.max(1, state.rangeStartRow ?? 1), Math.max(previewRowCount, 1));
+      const endRow = Math.min(Math.max(startRow, state.rangeEndRow ?? startRow), Math.max(previewRowCount, 1));
+      const selectedPreviewRows = preview.rows.slice(startRow - 1, endRow);
+      const lastColumnLabel = toExcelColumnLabel(Math.max(preview.columns.length, 1) - 1);
+
+      return {
+        source: 'desktop-file',
+        fileName: state.fileName,
+        workbookName: state.fileName,
+        sheetName: preview.sheetName,
+        importedAt: state.importedAt,
+        sourceType: state.sourceType ?? null,
+        totalRows: selectedPreviewRows.length,
+        totalColumns: preview.totalColumns,
+        columns: preview.columns,
+        previewRows: selectedPreviewRows,
+        selection: {
+          kind: 'range',
+          name: `${preview.sheetName} rows ${startRow}-${endRow}`,
+          address: `${preview.sheetName}!A${startRow + 1}:${lastColumnLabel}${endRow + 1}`,
+          rowCount: selectedPreviewRows.length,
+          columnCount: preview.totalColumns,
+          seriesCount: null,
+        },
+      };
     }
     return {
       source: 'desktop-file',
@@ -137,6 +200,9 @@ export function ResearchExcelCompanionPage() {
   };
 
   const preview = state.preview;
+  const previewRowCount = preview?.rows.length ?? 0;
+  const normalizedRangeStart = Math.min(Math.max(1, state.rangeStartRow ?? 1), Math.max(previewRowCount, 1));
+  const normalizedRangeEnd = Math.min(Math.max(normalizedRangeStart, state.rangeEndRow ?? normalizedRangeStart), Math.max(previewRowCount, 1));
 
   return (
     <div className="space-y-6" data-testid="research-excel-companion-page">
@@ -257,6 +323,87 @@ export function ResearchExcelCompanionPage() {
           </Button>
         </div>
 
+        {preview ? (
+          <div className="mt-6 rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <p className="text-sm text-slate-400 dark:text-slate-500">分析范围</p>
+                <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-300">
+                  可以分析整张工作表，或只把当前预览中的指定行区间作为分析范围交给工作台和 Chat。
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant={state.analysisScope === 'worksheet' ? 'secondary' : 'outline'}
+                  className="rounded-full"
+                  data-testid="research-excel-scope-worksheet"
+                  onClick={() => void updateSelectionScope({
+                    analysisScope: 'worksheet',
+                    rangeStartRow: 1,
+                    rangeEndRow: Math.max(previewRowCount, 1),
+                  })}
+                >
+                  <Rows3 className="mr-2 h-4 w-4" />
+                  整张工作表
+                </Button>
+                <Button
+                  type="button"
+                  variant={state.analysisScope === 'range' ? 'secondary' : 'outline'}
+                  className="rounded-full"
+                  data-testid="research-excel-scope-range"
+                  onClick={() => void updateSelectionScope({
+                    analysisScope: 'range',
+                    rangeStartRow: normalizedRangeStart,
+                    rangeEndRow: normalizedRangeEnd,
+                  })}
+                >
+                  <Rows4 className="mr-2 h-4 w-4" />
+                  预览区间
+                </Button>
+              </div>
+            </div>
+
+            {state.analysisScope === 'range' ? (
+              <div className="mt-4 grid gap-3 md:grid-cols-[140px_140px_1fr]">
+                <Input
+                  type="number"
+                  min={1}
+                  max={Math.max(previewRowCount, 1)}
+                  value={String(state.rangeStartRow ?? 1)}
+                  data-testid="research-excel-range-start"
+                  onChange={(event) => void updateSelectionScope({
+                    analysisScope: 'range',
+                    rangeStartRow: Number(event.target.value) || 1,
+                    rangeEndRow: normalizedRangeEnd,
+                  })}
+                />
+                <Input
+                  type="number"
+                  min={1}
+                  max={Math.max(previewRowCount, 1)}
+                  value={String(state.rangeEndRow ?? Math.max(previewRowCount, 1))}
+                  data-testid="research-excel-range-end"
+                  onChange={(event) => void updateSelectionScope({
+                    analysisScope: 'range',
+                    rangeStartRow: normalizedRangeStart,
+                    rangeEndRow: Number(event.target.value) || 1,
+                  })}
+                />
+                <div className="rounded-2xl border border-slate-200 bg-white/70 px-4 py-3 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300">
+                  当前会把 <span className="font-semibold text-slate-900 dark:text-slate-100">
+                    第 {normalizedRangeStart} 到 {normalizedRangeEnd} 行
+                  </span> 的预览数据作为分析范围。
+                </div>
+              </div>
+            ) : (
+              <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
+                当前会把整张工作表的摘要信息作为分析范围。
+              </p>
+            )}
+          </div>
+        ) : null}
+
         <div className="mt-6 grid gap-4 xl:grid-cols-[0.9fr_1.1fr]">
           <article className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
             <p className="text-sm text-slate-400 dark:text-slate-500">工作表摘要</p>
@@ -268,16 +415,31 @@ export function ResearchExcelCompanionPage() {
                     className="rounded-2xl border border-slate-200/80 bg-white/70 px-4 py-3 dark:border-slate-700 dark:bg-slate-900/60"
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{sheet.name}</p>
-                      {preview?.sheetName === sheet.name ? (
-                        <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                          当前预览
-                        </span>
-                      ) : null}
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{sheet.name}</p>
+                        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                          {sheet.rowCount} 行 / {sheet.columnCount} 列
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {preview?.sheetName === sheet.name ? (
+                          <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                            当前预览
+                          </span>
+                        ) : null}
+                        <Button
+                          type="button"
+                          variant={preview?.sheetName === sheet.name ? 'secondary' : 'outline'}
+                          size="sm"
+                          className="rounded-full"
+                          data-testid={`research-excel-sheet-select-${sheet.name}`}
+                          disabled={preview?.sheetName === sheet.name}
+                          onClick={() => void selectSheet(sheet.name)}
+                        >
+                          {preview?.sheetName === sheet.name ? '已选中' : '查看预览'}
+                        </Button>
+                      </div>
                     </div>
-                    <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                      {sheet.rowCount} 行 / {sheet.columnCount} 列
-                    </p>
                   </div>
                 ))}
               </div>

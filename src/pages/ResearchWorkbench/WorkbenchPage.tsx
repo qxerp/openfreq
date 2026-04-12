@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
-import { hostApiFetch } from '@/lib/host-api';
+import { hostApiFetch, uploadLearningMaterial, type LearningMaterial } from '@/lib/host-api';
 import type { WorkbenchRuntimePayload } from '@/types/workbench';
 import type { ExcelContextPayload } from '../../../shared/excel-context';
 
@@ -33,8 +33,11 @@ const EXCEL_ACTION_LABEL: Record<string, string> = {
 
 export function ResearchWorkbenchPage() {
   const navigate = useNavigate();
+  const materialsInputRef = useRef<HTMLInputElement>(null);
   const [runtime, setRuntime] = useState<WorkbenchRuntimePayload | null>(null);
   const [bridgeAdvancedOpen, setBridgeAdvancedOpen] = useState(false);
+  const [isUploadingMaterials, setIsUploadingMaterials] = useState(false);
+  const [removingMaterialId, setRemovingMaterialId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -82,9 +85,61 @@ export function ResearchWorkbenchPage() {
     await refreshRuntime();
   };
 
+  const handleMaterialUpload = async (files: FileList | null) => {
+    if (!files?.length) {
+      return;
+    }
+
+    setIsUploadingMaterials(true);
+    try {
+      const selectedFiles = Array.from(files);
+      for (const file of selectedFiles) {
+        await uploadLearningMaterial(file);
+      }
+      await refreshRuntime();
+    } finally {
+      setIsUploadingMaterials(false);
+      if (materialsInputRef.current) {
+        materialsInputRef.current.value = '';
+      }
+    }
+  };
+
+  const removeLearningMaterial = async (material: LearningMaterial) => {
+    setRemovingMaterialId(material.id);
+    try {
+      await hostApiFetch(`/api/learning-materials/${material.id}`, {
+        method: 'DELETE',
+      });
+
+      const nextActiveMaterialIds = (researchContext?.activeMaterialIds ?? []).filter((id) => id !== material.id);
+      await hostApiFetch('/api/workbench/context', {
+        method: 'PUT',
+        body: JSON.stringify({
+          activeMaterialIds: nextActiveMaterialIds,
+        }),
+      });
+      await refreshRuntime();
+    } finally {
+      setRemovingMaterialId(null);
+    }
+  };
+
   return (
     <div className="space-y-6" data-testid="research-workbench-page">
       <section className="rounded-[32px] border border-white/90 bg-white/88 p-8 shadow-[0_20px_50px_rgba(113,123,178,0.10)] dark:border-slate-800/80 dark:bg-slate-900/85 dark:shadow-[0_20px_50px_rgba(0,0,0,0.28)]">
+        <input
+          ref={materialsInputRef}
+          type="file"
+          multiple
+          accept=".txt,.md,.csv,.json,.xml,.html,.css,.js,.ts,.py,.pdf,.doc,.docx,.xlsx,.xls"
+          data-testid="research-material-upload-input"
+          className="hidden"
+          onChange={(event) => {
+            void handleMaterialUpload(event.target.files);
+          }}
+        />
+
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-sm font-medium uppercase tracking-[0.25em] text-slate-400 dark:text-slate-500">
@@ -245,9 +300,30 @@ export function ResearchWorkbenchPage() {
 
           <article className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
             <p className="text-sm text-slate-400 dark:text-slate-500">本地研究资料</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-full"
+                data-testid="research-material-upload-button"
+                disabled={isUploadingMaterials}
+                onClick={() => materialsInputRef.current?.click()}
+              >
+                {isUploadingMaterials ? '上传中…' : '上传资料'}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-full"
+                disabled={!runtime?.learningMaterials.length}
+                onClick={() => void refreshRuntime()}
+              >
+                刷新列表
+              </Button>
+            </div>
             {runtime?.learningMaterials.length ? (
-              <div className="mt-3 space-y-3">
-                {runtime.learningMaterials.slice(0, 4).map((material) => {
+              <div className="mt-3 space-y-3" data-testid="research-materials-list">
+                {runtime.learningMaterials.map((material) => {
                   const isActive = researchContext?.activeMaterialIds.includes(material.id) ?? false;
                   return (
                     <div
@@ -265,6 +341,7 @@ export function ResearchWorkbenchPage() {
                         variant="outline"
                         className="rounded-full"
                         size="sm"
+                        data-testid={`research-material-toggle-${material.id}`}
                         onClick={() => void updateResearchContext({
                           activeMaterialIds: isActive
                             ? (researchContext?.activeMaterialIds ?? []).filter((id) => id !== material.id)
@@ -272,6 +349,17 @@ export function ResearchWorkbenchPage() {
                         })}
                       >
                         {isActive ? '移出上下文' : '加入上下文'}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="rounded-full"
+                        size="sm"
+                        data-testid={`research-material-remove-${material.id}`}
+                        disabled={removingMaterialId === material.id}
+                        onClick={() => void removeLearningMaterial(material)}
+                      >
+                        {removingMaterialId === material.id ? '删除中…' : '删除'}
                       </Button>
                     </div>
                   );

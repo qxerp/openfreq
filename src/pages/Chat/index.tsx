@@ -21,6 +21,7 @@ import { useMinLoading } from '@/hooks/use-min-loading';
 import { hostApiFetch } from '@/lib/host-api';
 import type { ChatSendOptions } from '@/stores/chat/types';
 import type { ExcelChatContext, WorkbenchRuntimePayload } from '@/types/workbench';
+import type { LearningMaterial } from '@/lib/host-api';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 export function Chat() {
@@ -48,6 +49,7 @@ export function Chat() {
 
   const [streamingTimestamp, setStreamingTimestamp] = useState<number>(0);
   const [excelContext, setExcelContext] = useState<ExcelChatContext | null>(null);
+  const [activeMaterials, setActiveMaterials] = useState<LearningMaterial[]>([]);
   const minLoading = useMinLoading(loading && messages.length > 0);
   const { contentRef, scrollRef } = useStickToBottomInstant(currentSessionKey);
 
@@ -76,15 +78,17 @@ export function Chat() {
           return;
         }
         const context = runtime.researchContext.activeExcelContext;
+        setActiveMaterials(runtime.researchContext.activeMaterials ?? []);
         if (!context) {
           setExcelContext(null);
-          return;
+        } else {
+          setExcelContext(context);
         }
-        setExcelContext(context);
       })
       .catch(() => {
         if (!cancelled) {
           setExcelContext(null);
+          setActiveMaterials([]);
         }
       });
 
@@ -122,6 +126,7 @@ export function Chat() {
 
   const isEmpty = messages.length === 0 && !sending;
   const shouldInjectExcelMetadata = !!excelContext && !messages.some((message) => message.role === 'user');
+  const shouldInjectMaterialMetadata = activeMaterials.length > 0 && !messages.some((message) => message.role === 'user');
 
   const handleSend = (
     text: string,
@@ -135,13 +140,26 @@ export function Chat() {
     targetAgentId?: string | null,
     options?: ChatSendOptions,
   ) => {
-    const mergedOptions: ChatSendOptions | undefined = shouldInjectExcelMetadata
+    const nextMetadata: Record<string, unknown> = {
+      ...(options?.metadata ?? {}),
+    };
+    if (shouldInjectExcelMetadata) {
+      nextMetadata.excelCompanion = excelContext;
+    }
+    if (shouldInjectMaterialMetadata) {
+      nextMetadata.learningMaterials = activeMaterials.map((material) => ({
+        id: material.id,
+        name: material.name,
+        size: material.size,
+        localPath: material.localPath,
+        addedAt: material.addedAt,
+      }));
+    }
+
+    const mergedOptions: ChatSendOptions | undefined = Object.keys(nextMetadata).length > 0
       ? {
           ...options,
-          metadata: {
-            ...(options?.metadata ?? {}),
-            excelCompanion: excelContext,
-          },
+          metadata: nextMetadata,
         }
       : options;
     void sendMessage(text, attachments, targetAgentId, mergedOptions);
@@ -201,6 +219,25 @@ export function Chat() {
             >
               <X className="h-4 w-4" />
             </button>
+          </div>
+        </div>
+      ) : null}
+
+      {activeMaterials.length > 0 ? (
+        <div className="px-4 pb-2">
+          <div
+            data-testid="chat-material-context-banner"
+            className="mx-auto flex max-w-4xl items-start justify-between gap-4 rounded-2xl border border-sky-200 bg-sky-50/90 px-4 py-3 text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-100"
+          >
+            <div>
+              <p className="text-sm font-semibold">当前研究资料</p>
+              <p className="mt-1 text-sm leading-6">
+                本次工作台已激活 {activeMaterials.length} 份资料：{activeMaterials.map((material) => material.name).join('、')}
+              </p>
+              <p className="mt-1 text-xs text-sky-700/80 dark:text-sky-200/80">
+                首条消息会附带这批资料的 metadata，后续对话也会持续显示当前工作台上下文。
+              </p>
+            </div>
           </div>
         </div>
       ) : null}

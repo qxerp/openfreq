@@ -7,6 +7,7 @@ export type ExcelCompanionStatus = 'idle' | 'ready' | 'error';
 export type ExcelCompanionSourceType = 'xlsx' | 'xls' | 'csv' | null;
 export type ExcelCompanionAction = 'import' | 'clear' | 'handoff-workbench' | 'handoff-chat' | null;
 export type ExcelPreviewCell = string | number | boolean | null;
+export type ExcelCompanionAnalysisScope = 'worksheet' | 'range';
 
 export interface ExcelSheetSummary {
   name: string;
@@ -31,7 +32,12 @@ export interface ExcelCompanionState {
   importedAt: string | null;
   sourceType: ExcelCompanionSourceType;
   lastAction: ExcelCompanionAction;
+  selectedSheetName: string | null;
+  analysisScope: ExcelCompanionAnalysisScope;
+  rangeStartRow: number | null;
+  rangeEndRow: number | null;
   sheets: ExcelSheetSummary[];
+  previews: ExcelPreviewTable[];
   preview: ExcelPreviewTable | null;
   errorMessage: string | null;
 }

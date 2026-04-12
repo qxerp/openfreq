@@ -139,7 +139,12 @@ export function createEmptyExcelCompanionState(): ExcelCompanionState {
     importedAt: null,
     sourceType: null,
     lastAction: null,
+    selectedSheetName: null,
+    analysisScope: 'worksheet',
+    rangeStartRow: null,
+    rangeEndRow: null,
     sheets: [],
+    previews: [],
     preview: null,
     errorMessage: null,
   };
@@ -153,8 +158,61 @@ export function normalizeExcelCompanionState(value: unknown): ExcelCompanionStat
 
   const candidate = value as Record<string, unknown>;
   const preview = candidate.preview;
+  const previews = Array.isArray(candidate.previews) ? candidate.previews : [];
   const sheets = Array.isArray(candidate.sheets) ? candidate.sheets : [];
   const hasLegacyFields = typeof candidate.selectedFileName === 'string' || typeof candidate.selectedAt === 'string';
+
+  const normalizePreview = (value: unknown): ExcelCompanionState['preview'] => (
+    value && typeof value === 'object'
+      ? {
+        sheetName: typeof (value as Record<string, unknown>).sheetName === 'string'
+          ? String((value as Record<string, unknown>).sheetName)
+          : 'Sheet1',
+        totalRows: typeof (value as Record<string, unknown>).totalRows === 'number'
+          ? Number((value as Record<string, unknown>).totalRows)
+          : 0,
+        totalColumns: typeof (value as Record<string, unknown>).totalColumns === 'number'
+          ? Number((value as Record<string, unknown>).totalColumns)
+          : 0,
+        columns: Array.isArray((value as Record<string, unknown>).columns)
+          ? ((value as Record<string, unknown>).columns as unknown[]).map((column, index) => (
+            typeof column === 'string' && column ? column : `Column ${index + 1}`
+          ))
+          : [],
+        rows: Array.isArray((value as Record<string, unknown>).rows)
+          ? ((value as Record<string, unknown>).rows as unknown[]).map((row) => (
+            Array.isArray(row)
+              ? row.map((cell) => (
+                typeof cell === 'string' || typeof cell === 'number' || typeof cell === 'boolean' || cell == null
+                  ? cell
+                  : String(cell)
+              ))
+              : []
+          ))
+          : [],
+        truncated: Boolean((value as Record<string, unknown>).truncated),
+      }
+      : null
+  );
+
+  const normalizedPreviews = previews
+    .map((entry) => normalizePreview(entry))
+    .filter((entry): entry is NonNullable<ExcelCompanionState['preview']> => entry !== null);
+  const normalizedPreview = normalizePreview(preview);
+  const selectedSheetName = typeof candidate.selectedSheetName === 'string' && candidate.selectedSheetName.trim().length > 0
+    ? candidate.selectedSheetName.trim()
+    : normalizedPreview?.sheetName ?? normalizedPreviews[0]?.sheetName ?? null;
+  const activePreview = normalizedPreviews.find((entry) => entry.sheetName === selectedSheetName)
+    ?? normalizedPreview
+    ?? normalizedPreviews[0]
+    ?? null;
+  const maxPreviewRows = activePreview?.rows.length ?? 0;
+  const rangeStartRow = typeof candidate.rangeStartRow === 'number'
+    ? Math.max(1, Math.min(candidate.rangeStartRow, Math.max(maxPreviewRows, 1)))
+    : maxPreviewRows > 0 ? 1 : null;
+  const rangeEndRow = typeof candidate.rangeEndRow === 'number'
+    ? Math.max(rangeStartRow ?? 1, Math.min(candidate.rangeEndRow, Math.max(maxPreviewRows, 1)))
+    : maxPreviewRows > 0 ? maxPreviewRows : null;
 
   return {
     status: candidate.status === 'ready' || candidate.status === 'error' ? candidate.status : 'idle',
@@ -179,6 +237,10 @@ export function normalizeExcelCompanionState(value: unknown): ExcelCompanionStat
       : candidate.lastAction === 'launch'
         ? 'handoff-chat'
         : null,
+    selectedSheetName,
+    analysisScope: candidate.analysisScope === 'range' ? 'range' : 'worksheet',
+    rangeStartRow,
+    rangeEndRow,
     sheets: sheets
       .filter((sheet): sheet is Record<string, unknown> => !!sheet && typeof sheet === 'object')
       .map((sheet) => ({
@@ -186,36 +248,8 @@ export function normalizeExcelCompanionState(value: unknown): ExcelCompanionStat
         rowCount: typeof sheet.rowCount === 'number' ? sheet.rowCount : 0,
         columnCount: typeof sheet.columnCount === 'number' ? sheet.columnCount : 0,
       })),
-    preview: preview && typeof preview === 'object'
-      ? {
-        sheetName: typeof (preview as Record<string, unknown>).sheetName === 'string'
-          ? String((preview as Record<string, unknown>).sheetName)
-          : 'Sheet1',
-        totalRows: typeof (preview as Record<string, unknown>).totalRows === 'number'
-          ? Number((preview as Record<string, unknown>).totalRows)
-          : 0,
-        totalColumns: typeof (preview as Record<string, unknown>).totalColumns === 'number'
-          ? Number((preview as Record<string, unknown>).totalColumns)
-          : 0,
-        columns: Array.isArray((preview as Record<string, unknown>).columns)
-          ? ((preview as Record<string, unknown>).columns as unknown[]).map((column, index) => (
-            typeof column === 'string' && column ? column : `Column ${index + 1}`
-          ))
-          : [],
-        rows: Array.isArray((preview as Record<string, unknown>).rows)
-          ? ((preview as Record<string, unknown>).rows as unknown[]).map((row) => (
-            Array.isArray(row)
-              ? row.map((cell) => (
-                typeof cell === 'string' || typeof cell === 'number' || typeof cell === 'boolean' || cell == null
-                  ? cell
-                  : String(cell)
-              ))
-              : []
-          ))
-          : [],
-        truncated: Boolean((preview as Record<string, unknown>).truncated),
-      }
-      : null,
+    previews: normalizedPreviews,
+    preview: activePreview,
     errorMessage: typeof candidate.errorMessage === 'string' ? candidate.errorMessage : null,
     ...(hasLegacyFields ? { status: 'idle' as const } : {}),
   };
@@ -263,8 +297,10 @@ export function parseExcelCompanionFile(
   }));
 
   const summaries = sheetRows.map(({ name, rows }) => summarizeSheet(name, rows));
-  const previewTarget = sheetRows.find(({ rows }) => rows.some((row) => !isBlankRow(row))) ?? sheetRows[0];
-  const preview = buildPreview(previewTarget.rows, previewTarget.name);
+  const previews = sheetRows
+    .map(({ name, rows }) => buildPreview(rows, name))
+    .filter((entry): entry is NonNullable<ExcelCompanionState['preview']> => entry !== null);
+  const preview = previews[0] ?? null;
 
   if (!preview) {
     throw new Error('文件中没有可预览的数据。');
@@ -276,7 +312,12 @@ export function parseExcelCompanionFile(
     importedAt,
     sourceType,
     lastAction: 'import',
+    selectedSheetName: preview.sheetName,
+    analysisScope: 'worksheet',
+    rangeStartRow: 1,
+    rangeEndRow: preview.rows.length,
     sheets: summaries,
+    previews,
     preview,
     errorMessage: null,
   };
@@ -293,7 +334,12 @@ export function createExcelCompanionErrorState(
     importedAt,
     sourceType: inferSourceType(fileName),
     lastAction: 'import',
+    selectedSheetName: null,
+    analysisScope: 'worksheet',
+    rangeStartRow: null,
+    rangeEndRow: null,
     sheets: [],
+    previews: [],
     preview: null,
     errorMessage,
   };

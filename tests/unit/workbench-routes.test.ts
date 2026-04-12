@@ -49,7 +49,21 @@ describe('handleWorkbenchRoutes', () => {
         importedAt: '2026-04-10T00:00:00.000Z',
         sourceType: 'csv',
         lastAction: 'handoff-chat',
+        selectedSheetName: 'Sheet1',
+        analysisScope: 'worksheet',
+        rangeStartRow: 1,
+        rangeEndRow: 1,
         sheets: [],
+        previews: [
+          {
+            sheetName: 'Sheet1',
+            totalRows: 3,
+            totalColumns: 3,
+            columns: ['Symbol', 'Price', 'Volume'],
+            rows: [['CU', 71230, 120]],
+            truncated: false,
+          },
+        ],
         preview: {
           sheetName: 'Sheet1',
           totalRows: 3,
@@ -330,7 +344,21 @@ describe('handleWorkbenchRoutes', () => {
         importedAt: '2026-04-10T00:00:00.000Z',
         sourceType: 'csv',
         lastAction: 'handoff-chat',
+        selectedSheetName: 'Sheet1',
+        analysisScope: 'worksheet',
+        rangeStartRow: 1,
+        rangeEndRow: 1,
         sheets: [],
+        previews: [
+          {
+            sheetName: 'Sheet1',
+            totalRows: 3,
+            totalColumns: 3,
+            columns: ['Symbol', 'Price', 'Volume'],
+            rows: [['CU', 71230, 120]],
+            truncated: false,
+          },
+        ],
         preview: {
           sheetName: 'Sheet1',
           totalRows: 3,
@@ -414,6 +442,112 @@ describe('handleWorkbenchRoutes', () => {
         result: expect.objectContaining({
           service: 'data-gateway',
           summary: expect.stringContaining('Mock market dataset manifest'),
+        }),
+      }),
+    );
+  });
+
+  it('switches the active Excel Companion sheet preview', async () => {
+    getAllSettingsMock.mockResolvedValueOnce({
+      workbenchMode: 'mixed',
+      excelAddinBridgeToken: 'bridge-token-123',
+      excelAddinPairingCode: 'PAIR-1234',
+      excelCompanion: {
+        status: 'ready',
+        fileName: 'multi.xlsx',
+        importedAt: '2026-04-10T00:00:00.000Z',
+        sourceType: 'xlsx',
+        lastAction: 'import',
+        selectedSheetName: 'Quotes',
+        analysisScope: 'worksheet',
+        rangeStartRow: 1,
+        rangeEndRow: 1,
+        sheets: [
+          { name: 'Quotes', rowCount: 1, columnCount: 2 },
+          { name: 'Daily', rowCount: 1, columnCount: 2 },
+        ],
+        previews: [
+          {
+            sheetName: 'Quotes',
+            totalRows: 1,
+            totalColumns: 2,
+            columns: ['Symbol', 'Price'],
+            rows: [['CU', 71230]],
+            truncated: false,
+          },
+          {
+            sheetName: 'Daily',
+            totalRows: 1,
+            totalColumns: 2,
+            columns: ['Date', 'Close'],
+            rows: [['2026-04-10', 8123]],
+            truncated: false,
+          },
+        ],
+        preview: {
+          sheetName: 'Quotes',
+          totalRows: 1,
+          totalColumns: 2,
+          columns: ['Symbol', 'Price'],
+          rows: [['CU', 71230]],
+          truncated: false,
+        },
+        errorMessage: null,
+      },
+      researchContext: {
+        activeExcelContext: null,
+        activeMaterialIds: [],
+        lastHandoffAt: null,
+      },
+      learningMaterials: [],
+      enterpriseAccess: {
+        organizationName: '',
+        accountName: '',
+        loggedIn: false,
+        loggedInAt: null,
+        deviceRegistered: false,
+        deviceRegisteredAt: null,
+        accessToken: null,
+        tokenIssuedAt: null,
+        tokenExpiresAt: null,
+        connectors: [],
+        auditEvents: [],
+      },
+    });
+
+    const { handleWorkbenchRoutes } = await import('@electron/api/routes/workbench');
+    parseJsonBodyMock.mockResolvedValueOnce({
+      sheetName: 'Daily',
+    });
+
+    await handleWorkbenchRoutes(
+      { method: 'POST' } as IncomingMessage,
+      {} as ServerResponse,
+      new URL('http://127.0.0.1:13210/api/workbench/excel-companion/select-sheet'),
+      {
+        gatewayManager: {
+          getStatus: () => ({ state: 'running', port: 18789 }),
+        },
+      } as never,
+    );
+
+    expect(setSettingMock).toHaveBeenCalledWith(
+      'excelCompanion',
+      expect.objectContaining({
+        selectedSheetName: 'Daily',
+        preview: expect.objectContaining({
+          sheetName: 'Daily',
+          columns: ['Date', 'Close'],
+        }),
+      }),
+    );
+    expect(sendJsonMock).toHaveBeenCalledWith(
+      expect.anything(),
+      200,
+      expect.objectContaining({
+        success: true,
+        state: expect.objectContaining({
+          selectedSheetName: 'Daily',
         }),
       }),
     );
