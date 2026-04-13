@@ -15,9 +15,13 @@ import {
 } from '../../utils/excel-companion';
 import {
   createEnterpriseAuditEvent,
-  queryEnterpriseConnector,
 } from '../../utils/enterprise-connector';
 import { resolveEnterpriseConnectorRequestUrl } from '../../utils/enterprise-transport';
+import {
+  applyResearchServerRuntimeToEnterpriseAccess,
+  checkResearchServerHealth,
+  requestResearchServer,
+} from '../../utils/research-server';
 
 function inferEnterpriseAuthStatus(errorMessage: string): boolean | null {
   const normalized = errorMessage.toLowerCase();
@@ -163,6 +167,61 @@ async function readDeviceId(): Promise<string> {
   const identityPath = path.join(app.getPath('userData'), 'clawx-device-identity.json');
   const identity = await loadOrCreateDeviceIdentity(identityPath);
   return identity.deviceId;
+}
+
+async function syncEnterpriseAccessFromResearchServer(
+  settings: AppSettings,
+): Promise<AppSettings['enterpriseAccess']> {
+  const runtime = await requestResearchServer<{
+    session: {
+      organizationName: string;
+      accountName: string;
+      accessToken: string;
+      issuedAt: string;
+      expiresAt: string;
+    } | null;
+    device: {
+      deviceId: string;
+      registered: boolean;
+      registeredAt: string | null;
+    };
+    connectors: Array<{
+      service: AppSettings['enterpriseAccess']['connectors'][number]['service'];
+      label: string;
+      status: AppSettings['enterpriseAccess']['connectors'][number]['status'];
+      endpoint: string;
+      lastCheckedAt: string | null;
+      lastError: string | null;
+    }>;
+    auditEvents: AppSettings['enterpriseAccess']['auditEvents'];
+  }>(settings, '/api/runtime');
+
+  const nextState = applyResearchServerRuntimeToEnterpriseAccess(settings, runtime);
+  await setSetting('enterpriseAccess', nextState);
+  return nextState;
+}
+
+async function syncResearchContextToResearchServer(
+  settings: AppSettings,
+  nextState: AppSettings['researchContext'],
+): Promise<void> {
+  try {
+    await requestResearchServer(settings, '/api/research-context', {
+      method: 'PUT',
+      body: JSON.stringify({
+        activeExcelContext: nextState.activeExcelContext
+          ? {
+              workbookName: nextState.activeExcelContext.workbookName,
+              sheetName: nextState.activeExcelContext.sheetName,
+              summary: nextState.activeExcelContext.fileName || nextState.activeExcelContext.workbookName,
+            }
+          : null,
+        activeMaterialIds: nextState.activeMaterialIds,
+      }),
+    });
+  } catch {
+    // Keep local workbench context usable even when the external service is unavailable.
+  }
 }
 
 export async function handleWorkbenchRoutes(
@@ -316,6 +375,7 @@ export async function handleWorkbenchRoutes(
         : settings.researchContext.activeMaterialIds,
     };
     await setSetting('researchContext', nextState);
+    await syncResearchContextToResearchServer(settings, nextState);
     sendJson(res, 200, { success: true, state: nextState });
     return true;
   }
@@ -348,6 +408,7 @@ export async function handleWorkbenchRoutes(
       activeMaterialIds: [],
     };
     await setSetting('researchContext', nextState);
+    await syncResearchContextToResearchServer(settings, nextState);
     sendJson(res, 200, { success: true, state: nextState });
     return true;
   }
@@ -364,95 +425,81 @@ export async function handleWorkbenchRoutes(
     return true;
   }
 
+  if (url.pathname === '/api/workbench/enterprise-access/health' && req.method === 'GET') {
+    try {
+      const settings = await getAllSettings();
+      const result = await checkResearchServerHealth(settings);
+      sendJson(res, 200, {
+        success: true,
+        result,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'research server health check failed';
+      sendJson(res, 502, { success: false, error: message });
+    }
+    return true;
+  }
+
   if (url.pathname === '/api/workbench/enterprise-access/session' && req.method === 'POST') {
-    const body = await parseJsonBody<{ organizationName?: string; accountName?: string }>(req);
-    const settings = await getAllSettings();
-    const loggedInAt = new Date().toISOString();
-    const accessToken = `ent-${Date.now().toString(36)}`;
-    const nextEvent = createEnterpriseAuditEvent(
-      settings,
-      'login',
-      body.organizationName?.trim() || 'enterprise',
-      'Issued local placeholder enterprise access token',
-    );
-    const nextState = {
-      ...settings.enterpriseAccess,
-      organizationName: body.organizationName?.trim() || settings.enterpriseAccess.organizationName,
-      accountName: body.accountName?.trim() || settings.enterpriseAccess.accountName,
-      loggedIn: true,
-      loggedInAt,
-      accessToken,
-      tokenIssuedAt: loggedInAt,
-      tokenExpiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
-      auditEvents: [nextEvent, ...settings.enterpriseAccess.auditEvents].slice(0, 20),
-    };
-    await setSetting('enterpriseAccess', nextState);
-    sendJson(res, 200, { success: true, state: nextState });
+    try {
+      const body = await parseJsonBody<{ organizationName?: string; accountName?: string }>(req);
+      const settings = await getAllSettings();
+      await requestResearchServer(settings, '/api/auth/session', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+      const nextState = await syncEnterpriseAccessFromResearchServer(await getAllSettings());
+      sendJson(res, 200, { success: true, state: nextState });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'enterprise login failed';
+      sendJson(res, 502, { success: false, error: message });
+    }
     return true;
   }
 
   if (url.pathname === '/api/workbench/enterprise-access/session' && req.method === 'DELETE') {
-    const settings = await getAllSettings();
-    const nextEvent = createEnterpriseAuditEvent(
-      settings,
-      'logout',
-      settings.enterpriseAccess.organizationName || 'enterprise',
-      'Cleared local placeholder enterprise access token',
-    );
-    const nextState = {
-      ...settings.enterpriseAccess,
-      loggedIn: false,
-      loggedInAt: null,
-      accessToken: null,
-      tokenIssuedAt: null,
-      tokenExpiresAt: null,
-      auditEvents: [nextEvent, ...settings.enterpriseAccess.auditEvents].slice(0, 20),
-    };
-    await setSetting('enterpriseAccess', nextState);
-    sendJson(res, 200, { success: true, state: nextState });
+    try {
+      const settings = await getAllSettings();
+      await requestResearchServer(settings, '/api/auth/session', {
+        method: 'DELETE',
+      });
+      const nextState = await syncEnterpriseAccessFromResearchServer(await getAllSettings());
+      sendJson(res, 200, { success: true, state: nextState });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'enterprise logout failed';
+      sendJson(res, 502, { success: false, error: message });
+    }
     return true;
   }
 
   if (url.pathname === '/api/workbench/enterprise-access/device' && req.method === 'POST') {
-    const body = await parseJsonBody<{ registered?: boolean }>(req);
-    const settings = await getAllSettings();
-    const registered = body.registered !== false;
-    const at = registered ? new Date().toISOString() : null;
-    const nextEvent = createEnterpriseAuditEvent(
-      settings,
-      registered ? 'device-register' : 'device-revoke',
-      await readDeviceId(),
-      registered ? 'Marked current device as trusted' : 'Revoked trusted device marker',
-    );
-    const nextState = {
-      ...settings.enterpriseAccess,
-      deviceRegistered: registered,
-      deviceRegisteredAt: at,
-      auditEvents: [nextEvent, ...settings.enterpriseAccess.auditEvents].slice(0, 20),
-    };
-    await setSetting('enterpriseAccess', nextState);
-    sendJson(res, 200, { success: true, state: nextState });
+    try {
+      const body = await parseJsonBody<{ registered?: boolean }>(req);
+      const settings = await getAllSettings();
+      await requestResearchServer(settings, body.registered === false ? '/api/devices/revoke' : '/api/devices/register', {
+        method: 'POST',
+      });
+      const nextState = await syncEnterpriseAccessFromResearchServer(await getAllSettings());
+      sendJson(res, 200, { success: true, state: nextState });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'device registration update failed';
+      sendJson(res, 502, { success: false, error: message });
+    }
     return true;
   }
 
   if (url.pathname === '/api/workbench/enterprise-access/token/refresh' && req.method === 'POST') {
-    const settings = await getAllSettings();
-    const now = new Date().toISOString();
-    const nextEvent = createEnterpriseAuditEvent(
-      settings,
-      'token-refresh',
-      settings.enterpriseAccess.organizationName || 'enterprise',
-      'Refreshed local placeholder enterprise access token',
-    );
-    const nextState = {
-      ...settings.enterpriseAccess,
-      accessToken: `ent-${Date.now().toString(36)}`,
-      tokenIssuedAt: now,
-      tokenExpiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
-      auditEvents: [nextEvent, ...settings.enterpriseAccess.auditEvents].slice(0, 20),
-    };
-    await setSetting('enterpriseAccess', nextState);
-    sendJson(res, 200, { success: true, state: nextState });
+    try {
+      const settings = await getAllSettings();
+      await requestResearchServer(settings, '/api/auth/session/refresh', {
+        method: 'POST',
+      });
+      const nextState = await syncEnterpriseAccessFromResearchServer(await getAllSettings());
+      sendJson(res, 200, { success: true, state: nextState });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'token refresh failed';
+      sendJson(res, 502, { success: false, error: message });
+    }
     return true;
   }
 
@@ -540,30 +587,15 @@ export async function handleWorkbenchRoutes(
     }
 
     try {
-      const result = await queryEnterpriseConnector(settings, service);
-      const checkedAt = new Date().toISOString();
-      const nextConnectors = settings.enterpriseAccess.connectors.map((item) => (
-        item.service === service
-          ? {
-              ...item,
-              status: 'connected' as const,
-              lastCheckedAt: checkedAt,
-              lastError: null,
-            }
-          : item
-      ));
-      const nextEvent = createEnterpriseAuditEvent(
-        settings,
-        'connector-query-success',
-        service,
-        `Fetched ${connector.label} response via ${connector.transportMode} transport`,
-      );
-      const nextState = {
-        ...settings.enterpriseAccess,
-        connectors: nextConnectors,
-        auditEvents: [nextEvent, ...settings.enterpriseAccess.auditEvents].slice(0, 20),
-      };
-      await setSetting('enterpriseAccess', nextState);
+      const result = await requestResearchServer<{
+        service: AppSettings['enterpriseAccess']['connectors'][number]['service'];
+        generatedAt: string;
+        summary: string;
+        payload: Record<string, unknown>;
+      }>(settings, `/api/connectors/${service}/query`, {
+        method: 'POST',
+      });
+      const nextState = await syncEnterpriseAccessFromResearchServer(await getAllSettings());
       sendJson(res, 200, {
         success: true,
         result,
@@ -624,31 +656,16 @@ export async function handleWorkbenchRoutes(
       : null;
 
     try {
-      await queryEnterpriseConnector(settings, service);
-      const nextConnectors = settings.enterpriseAccess.connectors.map((item) => (
-        item.service === service
-          ? {
-              ...item,
-              lastCheckedAt: checkedAt,
-              lastError: null,
-            }
-          : item
-      ));
-      const detail = connector.transportMode === 'http'
-        ? `Connection test passed for ${connector.label} via ${requestUrl}`
-        : `Connection test passed for ${connector.label} in mock mode`;
-      const nextEvent = createEnterpriseAuditEvent(
-        settings,
-        'connector-test-success',
-        service,
-        detail,
-      );
-      const nextState = {
-        ...settings.enterpriseAccess,
-        connectors: nextConnectors,
-        auditEvents: [nextEvent, ...settings.enterpriseAccess.auditEvents].slice(0, 20),
-      };
-      await setSetting('enterpriseAccess', nextState);
+      const remoteResult = await requestResearchServer<{
+        service: AppSettings['enterpriseAccess']['connectors'][number]['service'];
+        reachable: boolean;
+        authenticated: boolean | null;
+        checkedAt: string;
+        detail: string;
+      }>(settings, `/api/connectors/${service}/test`, {
+        method: 'POST',
+      });
+      const nextState = await syncEnterpriseAccessFromResearchServer(await getAllSettings());
       sendJson(res, 200, {
         success: true,
         state: nextState,
@@ -656,16 +673,16 @@ export async function handleWorkbenchRoutes(
           service,
           transportMode: connector.transportMode,
           requestUrl,
-          reachable: true,
-          authenticated: connector.transportMode === 'http' ? true : settings.enterpriseAccess.loggedIn,
-          checkedAt,
-          detail,
+          reachable: remoteResult.reachable,
+          authenticated: remoteResult.authenticated,
+          checkedAt: remoteResult.checkedAt,
+          detail: remoteResult.detail,
           suggestions: buildEnterpriseTestSuggestions(connector),
           stages: buildEnterpriseTestStages({
             connector,
             requestUrl,
-            reachable: true,
-            authenticated: connector.transportMode === 'http' ? true : settings.enterpriseAccess.loggedIn,
+            reachable: remoteResult.reachable,
+            authenticated: remoteResult.authenticated,
           }),
         },
       });
@@ -718,6 +735,109 @@ export async function handleWorkbenchRoutes(
           }),
         },
       });
+    }
+    return true;
+  }
+
+  if (url.pathname === '/api/workbench/enterprise-access/templates' && req.method === 'GET') {
+    try {
+      const settings = await getAllSettings();
+      const result = await requestResearchServer<{
+        templates: Array<{
+          id: string;
+          name: string;
+          scope: 'team' | 'personal';
+          version: number;
+        }>;
+      }>(settings, '/api/templates');
+      sendJson(res, 200, {
+        success: true,
+        templates: result.templates,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'failed to load templates';
+      sendJson(res, 502, { success: false, error: message });
+    }
+    return true;
+  }
+
+  if (url.pathname === '/api/workbench/enterprise-access/reports' && req.method === 'GET') {
+    try {
+      const settings = await getAllSettings();
+      const result = await requestResearchServer<{
+        reports: Array<{
+          id: string;
+          title: string;
+          templateId: string;
+          status: 'draft' | 'ready';
+          generatedAt: string;
+          contextSnapshot: Record<string, unknown>;
+        }>;
+        distributionJobs: Array<{
+          id: string;
+          reportId: string;
+          channel: string;
+          target: string;
+          status: 'queued' | 'sent';
+          scheduledAt: string;
+        }>;
+      }>(settings, '/api/reports');
+      const nextState = await syncEnterpriseAccessFromResearchServer(await getAllSettings());
+      sendJson(res, 200, {
+        success: true,
+        state: nextState,
+        reports: result.reports,
+        distributionJobs: result.distributionJobs,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'failed to load reports';
+      sendJson(res, 502, { success: false, error: message });
+    }
+    return true;
+  }
+
+  if (url.pathname === '/api/workbench/enterprise-access/reports/generate' && req.method === 'POST') {
+    try {
+      const body = await parseJsonBody<{
+        title?: string;
+        templateId?: string;
+        distributionTargets?: Array<{
+          channel?: string;
+          target?: string;
+        }>;
+      }>(req);
+      const settings = await getAllSettings();
+      const result = await requestResearchServer<{
+        report: {
+          id: string;
+          title: string;
+          templateId: string;
+          status: 'draft' | 'ready';
+          generatedAt: string;
+          contextSnapshot: Record<string, unknown>;
+        };
+        distributionJobs: Array<{
+          id: string;
+          reportId: string;
+          channel: string;
+          target: string;
+          status: 'queued' | 'sent';
+          scheduledAt: string;
+        }>;
+      }>(settings, '/api/reports/generate', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+      const nextState = await syncEnterpriseAccessFromResearchServer(await getAllSettings());
+      sendJson(res, 200, {
+        success: true,
+        state: nextState,
+        report: result.report,
+        distributionJobs: result.distributionJobs,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'failed to generate report';
+      sendJson(res, 502, { success: false, error: message });
     }
     return true;
   }

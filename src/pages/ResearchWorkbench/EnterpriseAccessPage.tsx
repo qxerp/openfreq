@@ -14,6 +14,13 @@ import { toast } from 'sonner';
 
 type RuntimeResponse = {
   enterpriseAccess: EnterpriseAccessState;
+  researchContext?: {
+    activeExcelContext?: {
+      workbookName?: string;
+      sheetName?: string;
+    } | null;
+    activeMaterialIds?: string[];
+  };
   device: {
     deviceId: string;
   };
@@ -27,6 +34,54 @@ type QueryConnectorResponse = {
 type TestConnectorResponse = {
   state: EnterpriseAccessState;
   result: EnterpriseConnectorTestResult;
+};
+
+type EnterpriseTemplate = {
+  id: string;
+  name: string;
+  scope: 'team' | 'personal';
+  version: number;
+};
+
+type GeneratedReport = {
+  id: string;
+  title: string;
+  templateId: string;
+  status: 'draft' | 'ready';
+  generatedAt: string;
+  contextSnapshot: {
+    activeEnterpriseDatasetIds?: string[];
+    activeMaterialIds?: string[];
+  };
+};
+
+type DistributionJob = {
+  id: string;
+  reportId: string;
+  channel: string;
+  target: string;
+  status: 'queued' | 'sent';
+  scheduledAt: string;
+};
+
+type ReportsResponse = {
+  state: EnterpriseAccessState;
+  reports: GeneratedReport[];
+  distributionJobs: DistributionJob[];
+};
+
+type GenerateReportResponse = {
+  state: EnterpriseAccessState;
+  report: GeneratedReport;
+  distributionJobs: DistributionJob[];
+};
+
+type BackendHealthResponse = {
+  result: {
+    status: string;
+    service: string;
+    time: string;
+  };
 };
 
 export interface EnterpriseQueryHighlight {
@@ -45,6 +100,7 @@ export interface EnterpriseConnectorPreset {
 
 function createDefaultEnterpriseAccessState(): EnterpriseAccessState {
   return {
+    backendBaseUrl: 'http://127.0.0.1:8787',
     organizationName: '',
     accountName: '',
     loggedIn: false,
@@ -257,6 +313,26 @@ export function ResearchEnterpriseAccessPage() {
   const [deviceId, setDeviceId] = useState('');
   const [queryResult, setQueryResult] = useState<EnterpriseConnectorMockResult | null>(null);
   const [testResult, setTestResult] = useState<EnterpriseConnectorTestResult | null>(null);
+  const [templates, setTemplates] = useState<EnterpriseTemplate[]>([]);
+  const [reports, setReports] = useState<GeneratedReport[]>([]);
+  const [distributionJobs, setDistributionJobs] = useState<DistributionJob[]>([]);
+  const [reportDraft, setReportDraft] = useState({
+    templateId: 'tpl-daily-brief',
+    title: '',
+    channel: 'enterprise-im',
+    target: 'research-desk',
+  });
+  const [backendHealth, setBackendHealth] = useState<{
+    reachable: boolean;
+    detail: string;
+    checkedAt: string | null;
+  }>({
+    reachable: false,
+    detail: 'Pending',
+    checkedAt: null,
+  });
+  const [contextHint, setContextHint] = useState('');
+  const [isGeneratingReport, setIsGeneratingReport] = useState(false);
   const queryHighlights = queryResult ? buildEnterpriseQueryHighlights(queryResult) : [];
   const displayLocale = (i18n.resolvedLanguage || i18n.language).startsWith('ja')
     ? 'ja-JP'
@@ -266,11 +342,65 @@ export function ResearchEnterpriseAccessPage() {
 
   useEffect(() => {
     let cancelled = false;
+    const loadBackendHealth = async () => {
+      try {
+        const result = await hostApiFetch<BackendHealthResponse>('/api/workbench/enterprise-access/health');
+        if (!cancelled) {
+          setBackendHealth({
+            reachable: true,
+            detail: `${result.result.service} · ${result.result.status}`,
+            checkedAt: result.result.time,
+          });
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setBackendHealth({
+            reachable: false,
+            detail: error instanceof Error ? error.message : 'unreachable',
+            checkedAt: new Date().toISOString(),
+          });
+        }
+      }
+    };
+
     void hostApiFetch<RuntimeResponse>('/api/workbench/runtime')
       .then((result) => {
         if (cancelled) return;
         setState(normalizeEnterpriseAccessState(result.enterpriseAccess));
         setDeviceId(result.device.deviceId);
+        const workbookName = result.researchContext?.activeExcelContext?.workbookName;
+        const sheetName = result.researchContext?.activeExcelContext?.sheetName;
+        const materialCount = result.researchContext?.activeMaterialIds?.length ?? 0;
+        setContextHint(
+          workbookName
+            ? `${workbookName}${sheetName ? ` / ${sheetName}` : ''} · ${materialCount} materials`
+            : `${materialCount} materials`,
+        );
+      })
+      .catch(() => {});
+    void loadBackendHealth();
+
+    void hostApiFetch<{ templates: EnterpriseTemplate[] }>('/api/workbench/enterprise-access/templates')
+      .then((result) => {
+        if (!cancelled) {
+          setTemplates(result.templates);
+          if (result.templates[0]) {
+            setReportDraft((current) => ({
+              ...current,
+              templateId: current.templateId || result.templates[0].id,
+            }));
+          }
+        }
+      })
+      .catch(() => {});
+
+    void hostApiFetch<ReportsResponse>('/api/workbench/enterprise-access/reports')
+      .then((result) => {
+        if (!cancelled) {
+          setState(normalizeEnterpriseAccessState(result.state));
+          setReports(result.reports);
+          setDistributionJobs(result.distributionJobs);
+        }
       })
       .catch(() => {});
     return () => {
@@ -287,7 +417,7 @@ export function ResearchEnterpriseAccessPage() {
       }),
     });
     setState(normalizeEnterpriseAccessState(result.state));
-    toast.success('已签发企业 token 占位态');
+    toast.success('已连接企业服务会话');
   };
 
   const clearSession = async () => {
@@ -295,7 +425,7 @@ export function ResearchEnterpriseAccessPage() {
       method: 'DELETE',
     });
     setState(normalizeEnterpriseAccessState(result.state));
-    toast.success('已清除企业 token 占位态');
+    toast.success('已退出企业服务会话');
   };
 
   const updateDeviceRegistration = async (registered: boolean) => {
@@ -304,7 +434,7 @@ export function ResearchEnterpriseAccessPage() {
       body: JSON.stringify({ registered }),
     });
     setState(normalizeEnterpriseAccessState(result.state));
-    toast.success(registered ? '已注册设备占位状态' : '已撤销设备占位注册');
+    toast.success(registered ? '已注册可信设备' : '已撤销可信设备');
   };
 
   const refreshToken = async () => {
@@ -312,7 +442,52 @@ export function ResearchEnterpriseAccessPage() {
       method: 'POST',
     });
     setState(normalizeEnterpriseAccessState(result.state));
-    toast.success('已刷新企业 token 占位态');
+    toast.success('已刷新企业访问令牌');
+  };
+
+  const saveBackendBaseUrl = async () => {
+    const result = await hostApiFetch<{ state: EnterpriseAccessState }>('/api/workbench/enterprise-access', {
+      method: 'PUT',
+      body: JSON.stringify({
+        backendBaseUrl: state.backendBaseUrl,
+      }),
+    });
+    setState(normalizeEnterpriseAccessState(result.state));
+    try {
+      const health = await hostApiFetch<BackendHealthResponse>('/api/workbench/enterprise-access/health');
+      setBackendHealth({
+        reachable: true,
+        detail: `${health.result.service} · ${health.result.status}`,
+        checkedAt: health.result.time,
+      });
+    } catch (error) {
+      setBackendHealth({
+        reachable: false,
+        detail: error instanceof Error ? error.message : 'unreachable',
+        checkedAt: new Date().toISOString(),
+      });
+    }
+    toast.success('已保存企业服务地址');
+  };
+
+  const refreshBackendHealth = async () => {
+    try {
+      const result = await hostApiFetch<BackendHealthResponse>('/api/workbench/enterprise-access/health');
+      setBackendHealth({
+        reachable: true,
+        detail: `${result.result.service} · ${result.result.status}`,
+        checkedAt: result.result.time,
+      });
+      toast.success('已刷新后端健康状态');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'backend unreachable';
+      setBackendHealth({
+        reachable: false,
+        detail: message,
+        checkedAt: new Date().toISOString(),
+      });
+      toast.error(message);
+    }
   };
 
   const toggleConnector = async (service: EnterpriseAccessState['connectors'][number]['service'], connect: boolean) => {
@@ -479,6 +654,34 @@ export function ResearchEnterpriseAccessPage() {
     }
   };
 
+  const refreshReports = async () => {
+    const result = await hostApiFetch<ReportsResponse>('/api/workbench/enterprise-access/reports');
+    setState(normalizeEnterpriseAccessState(result.state));
+    setReports(result.reports);
+    setDistributionJobs(result.distributionJobs);
+  };
+
+  const generateReport = async () => {
+    setIsGeneratingReport(true);
+    try {
+      const result = await hostApiFetch<GenerateReportResponse>('/api/workbench/enterprise-access/reports/generate', {
+        method: 'POST',
+        body: JSON.stringify({
+          templateId: reportDraft.templateId,
+          title: reportDraft.title,
+          distributionTargets: reportDraft.channel.trim() && reportDraft.target.trim()
+            ? [{ channel: reportDraft.channel.trim(), target: reportDraft.target.trim() }]
+            : [],
+        }),
+      });
+      setState(normalizeEnterpriseAccessState(result.state));
+      await refreshReports();
+      toast.success(`已生成报告 ${result.report.title}`);
+    } finally {
+      setIsGeneratingReport(false);
+    }
+  };
+
   return (
     <div className="space-y-6" data-testid="research-enterprise-access-page">
       <section className="rounded-[32px] border border-white/90 bg-white/88 p-8 shadow-[0_20px_50px_rgba(113,123,178,0.10)] dark:border-slate-800/80 dark:bg-slate-900/85 dark:shadow-[0_20px_50px_rgba(0,0,0,0.28)]">
@@ -498,6 +701,21 @@ export function ResearchEnterpriseAccessPage() {
           <article className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
             <p className="text-sm text-slate-400 dark:text-slate-500">{t('enterprise.cards.session')}</p>
             <div className="mt-4 space-y-3">
+              <div className="grid gap-3 md:grid-cols-[1fr_120px]">
+                <Input
+                  value={state.backendBaseUrl}
+                  onChange={(event) => setState((current) => ({ ...current, backendBaseUrl: event.target.value }))}
+                  placeholder={t('enterprise.placeholders.backendBaseUrl')}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="rounded-full"
+                  onClick={() => void saveBackendBaseUrl()}
+                >
+                  {t('enterprise.actions.saveConfig')}
+                </Button>
+              </div>
               <Input
                 value={state.organizationName}
                 onChange={(event) => setState((current) => ({ ...current, organizationName: event.target.value }))}
@@ -546,6 +764,9 @@ export function ResearchEnterpriseAccessPage() {
               })}
             </p>
             <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+              {t('enterprise.labels.backendBaseUrl', { url: state.backendBaseUrl || t('enterprise.fields.unknown') })}
+            </p>
+            <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
               {t('enterprise.labels.token', {
                 token: state.accessToken ? `${state.accessToken.slice(0, 10)}...` : t('enterprise.fields.tokenMissing'),
               })}
@@ -555,6 +776,38 @@ export function ResearchEnterpriseAccessPage() {
                 time: state.tokenExpiresAt ? new Date(state.tokenExpiresAt).toLocaleString(displayLocale) : t('enterprise.fields.timeMissing'),
               })}
             </p>
+          </article>
+
+          <article className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm text-slate-400 dark:text-slate-500">{t('enterprise.cards.backendHealth')}</p>
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-full"
+                size="sm"
+                onClick={() => void refreshBackendHealth()}
+                data-testid="enterprise-backend-health-refresh"
+              >
+                {t('enterprise.actions.refreshHealth')}
+              </Button>
+            </div>
+            <div
+              className="mt-4 rounded-2xl border border-slate-200 bg-white/80 p-4 dark:border-slate-700 dark:bg-slate-900/60"
+              data-testid="enterprise-backend-health-card"
+            >
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                {backendHealth.reachable ? t('enterprise.fields.reachable') : t('enterprise.fields.unreachable')}
+              </p>
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{backendHealth.detail}</p>
+              <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+                {t('enterprise.labels.healthCheckedAt', {
+                  time: backendHealth.checkedAt
+                    ? new Date(backendHealth.checkedAt).toLocaleString(displayLocale)
+                    : t('enterprise.fields.timeMissing'),
+                })}
+              </p>
+            </div>
           </article>
 
           <article className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
@@ -842,6 +1095,65 @@ export function ResearchEnterpriseAccessPage() {
               <FileStack className="h-4 w-4 text-slate-500" />
               <p className="text-sm text-slate-400 dark:text-slate-500">{t('enterprise.cards.auditAndPreview')}</p>
             </div>
+            <div className="mt-4 rounded-2xl border border-slate-200 bg-white/80 p-4 dark:border-slate-700 dark:bg-slate-900/60">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{t('enterprise.cards.reportGeneration')}</p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    {t('enterprise.labels.reportContextHint', { context: contextHint || t('enterprise.fields.unknown') })}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  className="rounded-full"
+                  size="sm"
+                  disabled={!state.loggedIn || !state.deviceRegistered || isGeneratingReport}
+                  onClick={() => void generateReport()}
+                  data-testid="enterprise-generate-report-button"
+                >
+                  {t('enterprise.actions.generateReport')}
+                </Button>
+              </div>
+              <div className="mt-3 grid gap-3 md:grid-cols-2">
+                <div className="space-y-2">
+                  <p className="text-[11px] uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">{t('enterprise.fields.template')}</p>
+                  <select
+                    value={reportDraft.templateId}
+                    onChange={(event) => setReportDraft((current) => ({ ...current, templateId: event.target.value }))}
+                    className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950/40 dark:text-slate-100"
+                  >
+                    {templates.map((template) => (
+                      <option key={template.id} value={template.id}>
+                        {template.name} · v{template.version}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-[11px] uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">{t('enterprise.fields.reportTitle')}</p>
+                  <Input
+                    value={reportDraft.title}
+                    onChange={(event) => setReportDraft((current) => ({ ...current, title: event.target.value }))}
+                    placeholder={t('enterprise.placeholders.reportTitle')}
+                  />
+                </div>
+              </div>
+              <div className="mt-3 grid gap-3 md:grid-cols-2">
+                <Input
+                  value={reportDraft.channel}
+                  onChange={(event) => setReportDraft((current) => ({ ...current, channel: event.target.value }))}
+                  placeholder={t('enterprise.placeholders.distributionChannel')}
+                />
+                <Input
+                  value={reportDraft.target}
+                  onChange={(event) => setReportDraft((current) => ({ ...current, target: event.target.value }))}
+                  placeholder={t('enterprise.placeholders.distributionTarget')}
+                />
+              </div>
+              <p className="mt-3 text-xs text-slate-400 dark:text-slate-500">
+                {t('enterprise.labels.reportPrerequisite')}
+              </p>
+            </div>
             {testResult ? (
               <div className="mt-4 rounded-2xl border border-slate-200 bg-white/80 p-4 dark:border-slate-700 dark:bg-slate-900/60">
                 <div className="flex items-start justify-between gap-3">
@@ -944,6 +1256,45 @@ export function ResearchEnterpriseAccessPage() {
               </div>
             )}
             <div className="mt-4 space-y-3">
+              {reports.length ? (
+                <div className="rounded-2xl border border-slate-200 bg-white/80 p-4 dark:border-slate-700 dark:bg-slate-900/60">
+                  <div data-testid="enterprise-recent-reports">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{t('enterprise.cards.recentReports')}</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="rounded-full"
+                      onClick={() => void refreshReports()}
+                    >
+                      {t('enterprise.actions.refreshReports')}
+                    </Button>
+                  </div>
+                  <div className="mt-3 space-y-3">
+                    {reports.slice(0, 3).map((report) => (
+                      <div
+                        key={report.id}
+                        className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-700 dark:bg-slate-950/40"
+                      >
+                        <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{report.title}</p>
+                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                          {report.templateId} · {report.status} · {new Date(report.generatedAt).toLocaleString(displayLocale)}
+                        </p>
+                        <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+                          datasets: {(report.contextSnapshot.activeEnterpriseDatasetIds ?? []).length} · materials: {(report.contextSnapshot.activeMaterialIds ?? []).length}
+                        </p>
+                        {distributionJobs.filter((job) => job.reportId === report.id).slice(0, 2).map((job) => (
+                          <p key={job.id} className="mt-2 text-xs text-sky-600 dark:text-sky-300">
+                            {job.channel} → {job.target} · {job.status}
+                          </p>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                  </div>
+                </div>
+              ) : null}
               {state.auditEvents.length ? state.auditEvents.slice(0, 8).map((event) => (
                 <div
                   key={event.id}

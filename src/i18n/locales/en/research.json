@@ -142,9 +142,12 @@
     "description": "This page currently keeps a local placeholder loop: organization and account input, simulated login/logout, and switching device registration state based on the local device ID.",
     "cards": {
       "session": "Enterprise login placeholder",
+      "backendHealth": "Backend health",
       "device": "Device registration placeholder",
       "connectorSkeleton": "Enterprise Connector Skeleton",
-      "auditAndPreview": "Audit events and response preview"
+      "auditAndPreview": "Audit events and response preview",
+      "reportGeneration": "Report generation",
+      "recentReports": "Recent reports"
     },
     "actions": {
       "login": "Login",
@@ -159,18 +162,25 @@
       "applyAndTest": "Apply and test",
       "testConnection": "Test connection",
       "previewData": "Preview response",
+      "generateReport": "Generate report",
+      "refreshReports": "Refresh reports",
+      "refreshHealth": "Refresh health",
       "mock": "Mock",
       "http": "HTTP"
     },
     "labels": {
       "organizationPlaceholder": "Organization / Enterprise domain",
       "accountPlaceholder": "Account",
+      "backendBaseUrl": "Backend: {{url}}",
       "currentStatus": "Current status: {{status}}",
       "loggedIn": "Logged in as {{account}}",
       "loggedOut": "Logged out",
       "token": "Token: {{token}}",
       "expiresAt": "Expires at: {{time}}",
       "deviceId": "Local Device ID",
+      "healthCheckedAt": "Backend checked at: {{time}}",
+      "reportContextHint": "Current context: {{context}}",
+      "reportPrerequisite": "Report generation requires enterprise login and trusted device registration. The active workbench context is sent with the generation request.",
       "deviceRegistered": "Device is marked as registered",
       "deviceUnregistered": "Device is not registered",
       "connectorStatus": "Status: {{status}} · Transport: {{transport}}{{checkedAt}}",
@@ -196,6 +206,8 @@
       "scope": "Scope",
       "latestVersion": "Latest version",
       "reportCount": "Reports",
+      "template": "Template",
+      "reportTitle": "Report title",
       "ready": "Ready",
       "draft": "Draft",
       "httpResponse": "HTTP response",
@@ -203,15 +215,20 @@
       "mockTransport": "Mock transport",
       "unknown": "Unknown",
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "unreachable": "Unreachable"
     },
     "placeholders": {
+      "backendBaseUrl": "Standalone backend base URL, e.g. http://127.0.0.1:8787",
       "connectorEndpoint": "Connector endpoint",
       "requestPath": "Request path override, e.g. /gateway/query",
       "queryParams": "Query params JSON, e.g. {\"tenant\":\"metal\",\"workspace\":\"macro\"}",
       "authHeader": "Auth header name",
       "authToken": "Static token / API key",
-      "extraHeaders": "Extra headers JSON, e.g. {\"X-Workspace\":\"macro-desk\"}"
+      "extraHeaders": "Extra headers JSON, e.g. {\"X-Workspace\":\"macro-desk\"}",
+      "reportTitle": "Optional report title",
+      "distributionChannel": "Distribution channel, e.g. enterprise-im",
+      "distributionTarget": "Distribution target, e.g. research-desk"
     }
   },
   "guide": {

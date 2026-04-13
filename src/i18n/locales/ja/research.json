@@ -142,9 +142,12 @@
     "description": "このページは現在、組織名とアカウント入力、ログイン/ログアウトの模擬、ローカル Device ID に基づく登録状態の切り替えというローカル完結のプレースホルダーループのみを提供します。",
     "cards": {
       "session": "企業ログインのプレースホルダー",
+      "backendHealth": "バックエンド状態",
       "device": "デバイス登録のプレースホルダー",
       "connectorSkeleton": "企業コネクタの骨格",
-      "auditAndPreview": "監査イベントと応答プレビュー"
+      "auditAndPreview": "監査イベントと応答プレビュー",
+      "reportGeneration": "レポート生成",
+      "recentReports": "最近のレポート"
     },
     "actions": {
       "login": "ログイン",
@@ -159,18 +162,25 @@
       "applyAndTest": "適用してテスト",
       "testConnection": "接続テスト",
       "previewData": "応答をプレビュー",
+      "generateReport": "レポート生成",
+      "refreshReports": "レポートを更新",
+      "refreshHealth": "状態を更新",
       "mock": "Mock",
       "http": "HTTP"
     },
     "labels": {
       "organizationPlaceholder": "企業ドメイン / Organization",
       "accountPlaceholder": "アカウント",
+      "backendBaseUrl": "バックエンド: {{url}}",
       "currentStatus": "現在の状態: {{status}}",
       "loggedIn": "{{account}} としてログイン済み",
       "loggedOut": "未ログイン",
       "token": "Token: {{token}}",
       "expiresAt": "有効期限: {{time}}",
       "deviceId": "ローカル Device ID",
+      "healthCheckedAt": "バックエンド確認時刻: {{time}}",
+      "reportContextHint": "現在のコンテキスト: {{context}}",
+      "reportPrerequisite": "レポート生成には企業サービスへのログインと信頼済みデバイス登録が必要です。現在のワークベンチコンテキストも一緒に送信されます。",
       "deviceRegistered": "デバイスは登録済みとして記録されています",
       "deviceUnregistered": "デバイスは未登録です",
       "connectorStatus": "状態: {{status}} · 転送: {{transport}}{{checkedAt}}",
@@ -196,6 +206,8 @@
       "scope": "適用範囲",
       "latestVersion": "最新バージョン",
       "reportCount": "レポート数",
+      "template": "テンプレート",
+      "reportTitle": "レポートタイトル",
       "ready": "準備完了",
       "draft": "下書き",
       "httpResponse": "HTTP 応答",
@@ -203,15 +215,20 @@
       "mockTransport": "Mock transport",
       "unknown": "不明",
       "yes": "はい",
-      "no": "いいえ"
+      "no": "いいえ",
+      "unreachable": "到達不可"
     },
     "placeholders": {
+      "backendBaseUrl": "独立バックエンド URL。例: http://127.0.0.1:8787",
       "connectorEndpoint": "コネクタエンドポイント",
       "requestPath": "リクエストパス上書き。例: /gateway/query",
       "queryParams": "Query パラメータ JSON。例: {\"tenant\":\"metal\",\"workspace\":\"macro\"}",
       "authHeader": "認証ヘッダー名",
       "authToken": "固定 token / API key",
-      "extraHeaders": "追加ヘッダー JSON。例: {\"X-Workspace\":\"macro-desk\"}"
+      "extraHeaders": "追加ヘッダー JSON。例: {\"X-Workspace\":\"macro-desk\"}",
+      "reportTitle": "任意のレポートタイトル",
+      "distributionChannel": "配信チャネル。例: enterprise-im",
+      "distributionTarget": "配信先。例: research-desk"
     }
   },
   "guide": {

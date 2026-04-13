@@ -1,6 +1,7 @@
 import electronBinaryPath from 'electron';
 import { _electron as electron, expect, test as base, type ElectronApplication, type Page } from '@playwright/test';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -14,11 +15,16 @@ type ElectronFixtures = {
   page: Page;
   homeDir: string;
   userDataDir: string;
+  researchServerUrl: string;
   launchElectronApp: (options?: LaunchElectronOptions) => Promise<ElectronApplication>;
+  launchResearchServer: () => Promise<void>;
 };
 
 const repoRoot = resolve(process.cwd());
 const electronEntry = join(repoRoot, 'dist-electron/main/index.js');
+const researchServerRoot = resolve(repoRoot, '..', 'research-server');
+const researchServerPort = 8787;
+const researchServerUrl = `http://127.0.0.1:${researchServerPort}`;
 
 async function allocatePort(): Promise<number> {
   return await new Promise((resolvePort, reject) => {
@@ -69,6 +75,42 @@ async function getStableWindow(app: ElectronApplication): Promise<Page> {
   }
 
   throw new Error('No stable Electron window became available');
+}
+
+async function waitForResearchServerReady(url: string, timeoutMs = 30_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(`${url}/health`);
+      if (response.ok) {
+        return;
+      }
+    } catch {
+      // Keep polling until the service becomes reachable.
+    }
+
+    await new Promise((resolveWait) => setTimeout(resolveWait, 500));
+  }
+
+  throw new Error(`Research server did not become ready at ${url}`);
+}
+
+async function closeChildProcess(process: ChildProcessWithoutNullStreams): Promise<void> {
+  if (process.exitCode !== null) {
+    return;
+  }
+
+  process.kill('SIGTERM');
+  await new Promise((resolveClose) => {
+    process.once('exit', () => resolveClose(undefined));
+    setTimeout(() => {
+      if (process.exitCode === null) {
+        process.kill('SIGKILL');
+      }
+      resolveClose(undefined);
+    }, 5_000);
+  });
 }
 
 async function closeElectronApp(app: ElectronApplication, timeoutMs = 5_000): Promise<void> {
@@ -156,6 +198,75 @@ export const test = base.extend<ElectronFixtures>({
       await provideUserDataDir(userDataDir);
     } finally {
       await rm(userDataDir, { recursive: true, force: true });
+    }
+  },
+
+  researchServerUrl: async ({}, provideResearchServerUrl) => {
+    await provideResearchServerUrl(researchServerUrl);
+  },
+
+  launchResearchServer: async ({}, provideLauncher) => {
+    let serverProcess: ChildProcessWithoutNullStreams | null = null;
+
+    await provideLauncher(async () => {
+      if (serverProcess && serverProcess.exitCode === null) {
+        return;
+      }
+
+      try {
+        const response = await fetch(`${researchServerUrl}/health`);
+        if (response.ok) {
+          return;
+        }
+      } catch {
+        // No reusable research server is running; start a local one below.
+      }
+
+      const buildProcess = spawn('corepack', ['pnpm', 'build'], {
+        cwd: researchServerRoot,
+        env: process.env,
+        stdio: 'pipe',
+      });
+
+      let buildStderr = '';
+      buildProcess.stderr.on('data', (chunk) => {
+        buildStderr += chunk.toString();
+      });
+
+      const buildExitCode = await new Promise<number>((resolveExit, reject) => {
+        buildProcess.once('error', reject);
+        buildProcess.once('exit', (code) => resolveExit(code ?? 1));
+      });
+
+      if (buildExitCode !== 0) {
+        throw new Error(`Failed to build research-server: ${buildStderr}`);
+      }
+
+      serverProcess = spawn('corepack', ['pnpm', 'start'], {
+        cwd: researchServerRoot,
+        env: {
+          ...process.env,
+          OPENFREQ_RESEARCH_SERVER_PORT: String(researchServerPort),
+        },
+        stdio: 'pipe',
+      });
+
+      let runtimeStderr = '';
+      serverProcess.stderr.on('data', (chunk) => {
+        runtimeStderr += chunk.toString();
+      });
+
+      serverProcess.once('exit', (code) => {
+        if (code !== 0 && code !== null) {
+          console.error(runtimeStderr);
+        }
+      });
+
+      await waitForResearchServerReady(researchServerUrl);
+    });
+
+    if (serverProcess) {
+      await closeChildProcess(serverProcess);
     }
   },
 

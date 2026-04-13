@@ -18,6 +18,15 @@ export function ResearchWorkbenchPage() {
   const navigate = useNavigate();
   const materialsInputRef = useRef<HTMLInputElement>(null);
   const [runtime, setRuntime] = useState<WorkbenchRuntimePayload | null>(null);
+  const [backendHealth, setBackendHealth] = useState<{
+    reachable: boolean;
+    detail: string;
+    checkedAt: string | null;
+  }>({
+    reachable: false,
+    detail: 'Pending',
+    checkedAt: null,
+  });
   const [bridgeAdvancedOpen, setBridgeAdvancedOpen] = useState(false);
   const [isUploadingMaterials, setIsUploadingMaterials] = useState(false);
   const [removingMaterialId, setRemovingMaterialId] = useState<string | null>(null);
@@ -31,6 +40,31 @@ export function ResearchWorkbenchPage() {
         }
       })
       .catch(() => {});
+    void hostApiFetch<{
+      result: {
+        status: string;
+        service: string;
+        time: string;
+      };
+    }>('/api/workbench/enterprise-access/health')
+      .then((result) => {
+        if (!cancelled) {
+          setBackendHealth({
+            reachable: true,
+            detail: `${result.result.service} · ${result.result.status}`,
+            checkedAt: result.result.time,
+          });
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setBackendHealth({
+            reachable: false,
+            detail: error instanceof Error ? error.message : 'unreachable',
+            checkedAt: new Date().toISOString(),
+          });
+        }
+      });
     return () => {
       cancelled = true;
     };
@@ -53,6 +87,29 @@ export function ResearchWorkbenchPage() {
   const refreshRuntime = async () => {
     const result = await hostApiFetch<WorkbenchRuntimePayload>('/api/workbench/runtime');
     setRuntime(result);
+  };
+
+  const refreshBackendHealth = async () => {
+    try {
+      const result = await hostApiFetch<{
+        result: {
+          status: string;
+          service: string;
+          time: string;
+        };
+      }>('/api/workbench/enterprise-access/health');
+      setBackendHealth({
+        reachable: true,
+        detail: `${result.result.service} · ${result.result.status}`,
+        checkedAt: result.result.time,
+      });
+    } catch (error) {
+      setBackendHealth({
+        reachable: false,
+        detail: error instanceof Error ? error.message : 'unreachable',
+        checkedAt: new Date().toISOString(),
+      });
+    }
   };
 
   const updateResearchContext = async (payload: {
@@ -146,7 +203,7 @@ export function ResearchWorkbenchPage() {
           </Badge>
         </div>
 
-        <div className="mt-6 grid gap-4 xl:grid-cols-3">
+        <div className="mt-6 grid gap-4 xl:grid-cols-4">
           <article className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
             <p className="text-sm text-slate-400 dark:text-slate-500">{t('research:workbench.cards.currentMode')}</p>
             <h2 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-slate-100">{summary.title}</h2>
@@ -165,6 +222,39 @@ export function ResearchWorkbenchPage() {
             </p>
             <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
               {t('research:workbench.cards.gatewayPort', { port: runtime?.gateway.port ?? 18789 })}
+            </p>
+          </article>
+          <article
+            className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60"
+            data-testid="workbench-backend-health-card"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm text-slate-400 dark:text-slate-500">{t('research:enterprise.cards.backendHealth')}</p>
+                <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
+                  {backendHealth.reachable
+                    ? t('research:enterprise.fields.reachable')
+                    : t('research:enterprise.fields.unreachable')}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-full"
+                onClick={() => void refreshBackendHealth()}
+                data-testid="workbench-backend-health-refresh"
+              >
+                {t('research:enterprise.actions.refreshHealth')}
+              </Button>
+            </div>
+            <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">{backendHealth.detail}</p>
+            <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+              {t('research:enterprise.labels.healthCheckedAt', {
+                time: backendHealth.checkedAt
+                  ? new Date(backendHealth.checkedAt).toLocaleString(displayLocale)
+                  : t('research:enterprise.fields.timeMissing'),
+              })}
             </p>
           </article>
         </div>

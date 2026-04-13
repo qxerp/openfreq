@@ -142,9 +142,12 @@
     "description": "这里只做本地假闭环：记录组织和账号输入，模拟登录/退出，以及基于本机 device ID 的注册状态切换。",
     "cards": {
       "session": "企业登录占位",
+      "backendHealth": "后端健康状态",
       "device": "设备注册占位",
       "connectorSkeleton": "企业连接器骨架",
-      "auditAndPreview": "审计事件与返回预览"
+      "auditAndPreview": "审计事件与返回预览",
+      "reportGeneration": "报告生成",
+      "recentReports": "最近报告"
     },
     "actions": {
       "login": "登录",
@@ -159,18 +162,25 @@
       "applyAndTest": "应用并测试",
       "testConnection": "测试连接",
       "previewData": "预览返回数据",
+      "generateReport": "生成报告",
+      "refreshReports": "刷新报告",
+      "refreshHealth": "刷新健康状态",
       "mock": "Mock",
       "http": "HTTP"
     },
     "labels": {
       "organizationPlaceholder": "企业域 / Organization",
       "accountPlaceholder": "账号 / Account",
+      "backendBaseUrl": "后端地址：{{url}}",
       "currentStatus": "当前状态：{{status}}",
       "loggedIn": "已登录 {{account}}",
       "loggedOut": "未登录",
       "token": "Token：{{token}}",
       "expiresAt": "过期时间：{{time}}",
       "deviceId": "本机 Device ID",
+      "healthCheckedAt": "后端检查时间：{{time}}",
+      "reportContextHint": "当前上下文：{{context}}",
+      "reportPrerequisite": "报告生成要求已登录企业服务并完成可信设备注册。当前工作台上下文会一并带入生成请求。",
       "deviceRegistered": "设备已标记为注册",
       "deviceUnregistered": "设备未注册",
       "connectorStatus": "状态：{{status}} · 传输：{{transport}}{{checkedAt}}",
@@ -196,6 +206,8 @@
       "scope": "适用范围",
       "latestVersion": "最高版本",
       "reportCount": "报告数量",
+      "template": "模板",
+      "reportTitle": "报告标题",
       "ready": "就绪",
       "draft": "草稿",
       "httpResponse": "HTTP 响应",
@@ -203,15 +215,20 @@
       "mockTransport": "Mock transport",
       "unknown": "未知",
       "yes": "是",
-      "no": "否"
+      "no": "否",
+      "unreachable": "不可达"
     },
     "placeholders": {
+      "backendBaseUrl": "独立后端地址，例如 http://127.0.0.1:8787",
       "connectorEndpoint": "连接器地址",
       "requestPath": "请求路径覆盖，例如 /gateway/query",
       "queryParams": "Query 参数 JSON，例如 {\"tenant\":\"metal\",\"workspace\":\"macro\"}",
       "authHeader": "鉴权 Header 名称",
       "authToken": "静态 Token / API Key",
-      "extraHeaders": "附加 Header JSON，例如 {\"X-Workspace\":\"macro-desk\"}"
+      "extraHeaders": "附加 Header JSON，例如 {\"X-Workspace\":\"macro-desk\"}",
+      "reportTitle": "可选报告标题",
+      "distributionChannel": "分发渠道，例如 enterprise-im",
+      "distributionTarget": "分发目标，例如 research-desk"
     }
   },
   "guide": {

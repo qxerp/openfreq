@@ -54,6 +54,7 @@ export interface AppSettings {
     lastHandoffAt: string | null;
   };
   enterpriseAccess: {
+    backendBaseUrl: string;
     organizationName: string;
     accountName: string;
     loggedIn: boolean;
@@ -80,6 +81,7 @@ export interface AppSettings {
     auditEvents: {
       id: string;
       action:
+        | 'bootstrap'
         | 'login'
         | 'logout'
         | 'device-register'
@@ -90,7 +92,9 @@ export interface AppSettings {
         | 'connector-test-success'
         | 'connector-test-error'
         | 'connector-query-success'
-        | 'connector-query-error';
+        | 'connector-query-error'
+        | 'research-context-update'
+        | 'report-generate';
       target: string;
       actor: string;
       at: string;
@@ -161,6 +165,7 @@ function createDefaultSettings(): AppSettings {
       lastHandoffAt: null,
     },
     enterpriseAccess: {
+      backendBaseUrl: 'http://127.0.0.1:8787',
       organizationName: '',
       accountName: '',
       loggedIn: false,

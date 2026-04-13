@@ -43,6 +43,7 @@ export interface ExcelCompanionState {
 }
 
 export interface EnterpriseAccessState {
+  backendBaseUrl: string;
   organizationName: string;
   accountName: string;
   loggedIn: boolean;
@@ -74,6 +75,7 @@ export interface EnterpriseConnectorState {
 export interface EnterpriseAuditEvent {
   id: string;
   action:
+    | 'bootstrap'
     | 'login'
     | 'logout'
     | 'device-register'
@@ -84,7 +86,9 @@ export interface EnterpriseAuditEvent {
     | 'connector-test-success'
     | 'connector-test-error'
     | 'connector-query-success'
-    | 'connector-query-error';
+    | 'connector-query-error'
+    | 'research-context-update'
+    | 'report-generate';
   target: string;
   actor: string;
   at: string;
