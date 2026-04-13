@@ -1,0 +1,231 @@
+{
+  "layout": {
+    "title": "Research Workbench",
+    "subtitle": "Minimal loop shell",
+    "modeTitle": "Workbench Mode",
+    "modeDescription": "Switch Personal / Enterprise / Mixed",
+    "modeBadge": "mode",
+    "newChat": "New Chat",
+    "nav": {
+      "workbench": "Workbench",
+      "excelCompanion": "Excel Companion",
+      "enterpriseAccess": "Enterprise Access",
+      "guide": "Guide"
+    }
+  },
+  "mode": {
+    "personal": {
+      "title": "Personal",
+      "description": "Focus on local research materials, personal workflows, and immediate chat.",
+      "badge": "Local-first"
+    },
+    "enterprise": {
+      "title": "Enterprise",
+      "description": "Focus on enterprise access, trusted device state, and in-organization collaboration entry points.",
+      "badge": "Org-ready"
+    },
+    "mixed": {
+      "title": "Mixed",
+      "description": "Keep both local research materials and enterprise access, suitable for hybrid scenarios.",
+      "badge": "Hybrid"
+    }
+  },
+  "workbench": {
+    "eyebrow": "Research Workbench",
+    "title": "Research Workbench Shell",
+    "description": "The current build keeps the smallest usable loop: mode switching, local runtime summary, Excel Companion preview, and enterprise login and device registration placeholders.",
+    "cards": {
+      "currentMode": "Current mode",
+      "phaseScope": "Current phase scope",
+      "phaseScopeDescription": "No live Wind / SteelHome data and no weekly report generation yet. This phase only validates the local shell, state, and interaction skeleton.",
+      "localRuntime": "Local runtime",
+      "gatewayPort": "Gateway port: {{port}}",
+      "nextActions": "Next steps",
+      "recentExcelContext": "Recent Excel context",
+      "previewSummary": "Preview summary",
+      "currentResearchContext": "Current research context",
+      "localMaterials": "Local research materials",
+      "excelBridge": "Excel Add-in Bridge"
+    },
+    "actions": {
+      "startChat": "Start new chat",
+      "openExcel": "Open Excel Companion",
+      "openEnterprise": "Open Enterprise Access",
+      "clearContext": "Clear context",
+      "uploadMaterials": "Upload materials",
+      "uploadingMaterials": "Uploading...",
+      "refreshList": "Refresh list",
+      "addContext": "Add to context",
+      "removeContext": "Remove from context",
+      "removing": "Removing...",
+      "remove": "Delete",
+      "copyPairingCode": "Copy Pairing Code",
+      "copyBridgeJson": "Copy Bridge JSON"
+    },
+    "status": {
+      "loading": "loading",
+      "noDataset": "No local dataset imported yet",
+      "noPreview": "No reusable table structure preview yet. After Excel Companion import, the latest structure summary will appear here.",
+      "noExcelContext": "No current Excel context",
+      "noExcelContextDescription": "After handing off from Excel Companion to the workbench, the current dataset context will be kept here.",
+      "noMaterials": "There are no local research materials yet. Later, Learning Materials can be attached here as part of the current research context."
+    },
+    "labels": {
+      "importedAt": "Imported at: {{time}}",
+      "lastAction": "Last action: {{action}}",
+      "previewRowsCols": "{{rows}} rows / {{cols}} columns, showing the first {{previewRows}} rows.",
+      "rowsCols": "{{rows}} rows / {{cols}} columns",
+      "source": "Source: {{source}}",
+      "selectionKind": "Selection: {{kind}}",
+      "lastHandoff": "Last handoff: {{time}}",
+      "pairingPreferred": "Pairing Code preferred",
+      "pairingDescription": "The main path is to paste the Pairing Code into the Excel Add-in, then let the add-in auto-detect the local Desktop runtime. Bridge Token and JSON import only serve as advanced fallback.",
+      "pairingHint": "Enter this code in the Excel Add-in, click Auto Detect Desktop, then read the workbook and push context.",
+      "hostApi": "Host API",
+      "advancedConfig": "Advanced configuration",
+      "advancedDescription": "Use only when auto-detection is unavailable. You can manually copy Bridge JSON or use the long-lived bridge token.",
+      "bridgeToken": "Bridge Token"
+    },
+    "excelActions": {
+      "import": "Last action: preview imported",
+      "clear": "Last action: import cleared",
+      "handoff-workbench": "Last action: sent to workbench",
+      "handoff-chat": "Last action: follow-up analysis started"
+    },
+    "sourceType": {
+      "excelAddin": "Excel Add-in",
+      "desktopFile": "Desktop file import"
+    }
+  },
+  "excel": {
+    "title": "Excel Companion",
+    "description": "Phase 2 uses a real local loop: import Excel / CSV, parse worksheet summaries and sample rows locally, and hand the result to follow-up analysis.",
+    "cards": {
+      "latestImport": "Latest import",
+      "currentStatus": "Current status",
+      "analysisScope": "Analysis scope",
+      "worksheetSummary": "Worksheet summary",
+      "samplePreview": "Sample preview"
+    },
+    "actions": {
+      "chooseFile": "Choose local Excel",
+      "importing": "Importing...",
+      "markWorkbench": "Mark to workbench",
+      "startAnalysis": "Start follow-up analysis",
+      "clearImport": "Clear import",
+      "wholeWorksheet": "Whole worksheet",
+      "previewRange": "Preview range",
+      "selected": "Selected",
+      "viewPreview": "View preview"
+    },
+    "status": {
+      "noFile": "No file selected yet",
+      "supportedFiles": "Supports .xlsx, .xls, and .csv. Only preview summaries are kept after local parsing.",
+      "ready": "Ready to preview",
+      "error": "Import failed",
+      "idle": "Waiting for import",
+      "previewHint": "After import, you can inspect worksheets, columns, and sample rows."
+    },
+    "labels": {
+      "importedAt": "Imported at: {{time}}",
+      "currentPreview": "Current preview: {{sheet}} / {{rows}} rows",
+      "scopeDescription": "You can analyze the whole worksheet, or only send a selected row range from the current preview to the workbench and Chat.",
+      "rangeDescription": "The current analysis range will send rows {{start}} to {{end}} from the preview data.",
+      "worksheetDescription": "The current analysis range will send the whole worksheet summary.",
+      "worksheetCount": "{{rows}} rows / {{cols}} columns",
+      "previewCount": "{{sheet}} / {{rows}} rows / {{cols}} columns",
+      "tableHint": "Choose a local file and the column names plus sample data will appear here."
+    }
+  },
+  "enterprise": {
+    "title": "Enterprise Access",
+    "description": "This page currently keeps a local placeholder loop: organization and account input, simulated login/logout, and switching device registration state based on the local device ID.",
+    "cards": {
+      "session": "Enterprise login placeholder",
+      "device": "Device registration placeholder",
+      "connectorSkeleton": "Enterprise Connector Skeleton",
+      "auditAndPreview": "Audit events and response preview"
+    },
+    "actions": {
+      "login": "Login",
+      "logout": "Logout",
+      "refreshToken": "Refresh Token",
+      "registerDevice": "Register device",
+      "unregisterDevice": "Unregister",
+      "connect": "Connect",
+      "disconnect": "Disconnect",
+      "saveConfig": "Save config",
+      "applyPreset": "Apply recommended preset",
+      "applyAndTest": "Apply and test",
+      "testConnection": "Test connection",
+      "previewData": "Preview response",
+      "mock": "Mock",
+      "http": "HTTP"
+    },
+    "labels": {
+      "organizationPlaceholder": "Organization / Enterprise domain",
+      "accountPlaceholder": "Account",
+      "currentStatus": "Current status: {{status}}",
+      "loggedIn": "Logged in as {{account}}",
+      "loggedOut": "Logged out",
+      "token": "Token: {{token}}",
+      "expiresAt": "Expires at: {{time}}",
+      "deviceId": "Local Device ID",
+      "deviceRegistered": "Device is marked as registered",
+      "deviceUnregistered": "Device is not registered",
+      "connectorStatus": "Status: {{status}} · Transport: {{transport}}{{checkedAt}}",
+      "checkedAt": " · Last checked {{time}}",
+      "lastError": "Last error: {{error}}",
+      "transportHelp": "In HTTP mode, you can override request path, query params, static token, and extra headers to match internal enterprise gateways.",
+      "querySyncHint": "Successful queries write back to connector state; if the HTTP endpoint errors, the details will also appear in the connector card.",
+      "emptyPreview": "After connecting any Enterprise Connector and clicking preview response, the latest query summary and payload preview will appear here.",
+      "emptyAudit": "There are no enterprise audit events yet. Login, device registration, token refresh, and connector switching will write events here."
+    },
+    "fields": {
+      "tokenMissing": "Not issued",
+      "timeMissing": "Not set",
+      "requestUrl": "Request URL",
+      "reachable": "Reachable",
+      "authenticated": "Authenticated",
+      "suggestions": "Suggestions",
+      "queryFields": "Payload fields",
+      "organization": "Organization",
+      "datasetCount": "Datasets",
+      "freshness": "Freshness",
+      "templateCount": "Templates",
+      "scope": "Scope",
+      "latestVersion": "Latest version",
+      "reportCount": "Reports",
+      "ready": "Ready",
+      "draft": "Draft",
+      "httpResponse": "HTTP response",
+      "mockResponse": "Mock response",
+      "mockTransport": "Mock transport",
+      "unknown": "Unknown",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "placeholders": {
+      "connectorEndpoint": "Connector endpoint",
+      "requestPath": "Request path override, e.g. /gateway/query",
+      "queryParams": "Query params JSON, e.g. {\"tenant\":\"metal\",\"workspace\":\"macro\"}",
+      "authHeader": "Auth header name",
+      "authToken": "Static token / API key",
+      "extraHeaders": "Extra headers JSON, e.g. {\"X-Workspace\":\"macro-desk\"}"
+    }
+  },
+  "guide": {
+    "title": "Guide",
+    "description": "Current scope notes and troubleshooting entry points for the research workbench shell.",
+    "cards": {
+      "includedTitle": "What is included in this phase",
+      "includedBody": "Research workbench navigation shell, Personal / Enterprise / Mixed mode switching, local runtime adapter layer, Excel Companion placeholder, and enterprise login and device registration placeholders.",
+      "excludedTitle": "What is not included yet",
+      "excludedBody": "No live Wind / SteelHome integration, no weekly report generation, no real enterprise SSO, and no formal permission system.",
+      "troubleshootingTitle": "Where to look first when something breaks",
+      "troubleshootingBody": "First confirm that Gateway is online, then check model settings, local runtime state, and whether the correct workbench mode is selected.",
+      "placeholderTitle": "Why placeholders still exist",
+      "placeholderBody": "This phase validates the shell and state flow first, without coupling early product decisions to external system integration."
+    }
+  }
+}

@@ -62,6 +62,11 @@ export interface EnterpriseConnectorState {
   transportMode: 'mock' | 'http';
   status: 'idle' | 'connected' | 'error';
   endpoint: string;
+  requestPath: string;
+  queryParamsJson: string;
+  authHeaderName: string;
+  authToken: string | null;
+  extraHeadersJson: string;
   lastCheckedAt: string | null;
   lastError: string | null;
 }
@@ -75,7 +80,11 @@ export interface EnterpriseAuditEvent {
     | 'device-revoke'
     | 'token-refresh'
     | 'connector-connect'
-    | 'connector-disconnect';
+    | 'connector-disconnect'
+    | 'connector-test-success'
+    | 'connector-test-error'
+    | 'connector-query-success'
+    | 'connector-query-error';
   target: string;
   actor: string;
   at: string;
@@ -87,6 +96,25 @@ export interface EnterpriseConnectorMockResult {
   generatedAt: string;
   summary: string;
   payload: Record<string, unknown>;
+}
+
+export interface EnterpriseConnectorTestResult {
+  service: EnterpriseConnectorState['service'];
+  transportMode: EnterpriseConnectorState['transportMode'];
+  requestUrl: string | null;
+  reachable: boolean;
+  authenticated: boolean | null;
+  checkedAt: string;
+  detail: string;
+  suggestions: string[];
+  stages: EnterpriseConnectorTestStage[];
+}
+
+export interface EnterpriseConnectorTestStage {
+  key: 'network' | 'auth' | 'payload';
+  label: string;
+  status: 'success' | 'error' | 'warning';
+  detail: string;
 }
 
 export interface ResearchContextState {

@@ -1,0 +1,231 @@
+{
+  "layout": {
+    "title": "リサーチワークベンチ",
+    "subtitle": "最小ループシェル",
+    "modeTitle": "ワークベンチモード",
+    "modeDescription": "Personal / Enterprise / Mixed を切り替え",
+    "modeBadge": "モード",
+    "newChat": "新しい会話",
+    "nav": {
+      "workbench": "ワークベンチ",
+      "excelCompanion": "Excel Companion",
+      "enterpriseAccess": "Enterprise Access",
+      "guide": "ガイド"
+    }
+  },
+  "mode": {
+    "personal": {
+      "title": "個人モード",
+      "description": "ローカルの調査資料、個人ワークフロー、即時チャットに集中します。",
+      "badge": "ローカル優先"
+    },
+    "enterprise": {
+      "title": "企業モード",
+      "description": "企業接続、デバイス信頼状態、組織内コラボレーション入口に集中します。",
+      "badge": "企業対応"
+    },
+    "mixed": {
+      "title": "混合モード",
+      "description": "ローカル資料と企業接続を両方保持し、ハイブリッドなシナリオに向いています。",
+      "badge": "ハイブリッド"
+    }
+  },
+  "workbench": {
+    "eyebrow": "リサーチワークベンチ",
+    "title": "リサーチワークベンチシェル",
+    "description": "現在のビルドでは、モード切替、ローカル runtime 要約、Excel Companion のローカルインポートプレビュー、企業ログインとデバイス登録のプレースホルダーを含む最小ループを提供します。",
+    "cards": {
+      "currentMode": "現在のモード",
+      "phaseScope": "現在フェーズの範囲",
+      "phaseScopeDescription": "本番の Wind / 鋼聯 接続や週報生成はまだありません。このフェーズではローカルシェル、状態、操作骨格のみを検証します。",
+      "localRuntime": "ローカル runtime",
+      "gatewayPort": "Gateway ポート: {{port}}",
+      "nextActions": "次の入口",
+      "recentExcelContext": "直近の Excel コンテキスト",
+      "previewSummary": "プレビュー概要",
+      "currentResearchContext": "現在の調査コンテキスト",
+      "localMaterials": "ローカル調査資料",
+      "excelBridge": "Excel Add-in Bridge"
+    },
+    "actions": {
+      "startChat": "新しい会話を開始",
+      "openExcel": "Excel Companion を開く",
+      "openEnterprise": "Enterprise Access を開く",
+      "clearContext": "コンテキストをクリア",
+      "uploadMaterials": "資料をアップロード",
+      "uploadingMaterials": "アップロード中…",
+      "refreshList": "一覧を更新",
+      "addContext": "コンテキストに追加",
+      "removeContext": "コンテキストから除外",
+      "removing": "削除中…",
+      "remove": "削除",
+      "copyPairingCode": "Pairing Code をコピー",
+      "copyBridgeJson": "Bridge JSON をコピー"
+    },
+    "status": {
+      "loading": "読み込み中",
+      "noDataset": "まだローカルデータセットがありません",
+      "noPreview": "再利用できる表構造プレビューはまだありません。Excel をインポートすると最新の構造概要がここに表示されます。",
+      "noExcelContext": "現在の Excel コンテキストは未設定です",
+      "noExcelContextDescription": "Excel Companion からワークベンチへ引き渡すと、ここに現在のデータコンテキストが保持されます。",
+      "noMaterials": "ローカル調査資料はまだありません。今後 Learning Materials をここへ接続し、現在の調査コンテキストの一部として扱えます。"
+    },
+    "labels": {
+      "importedAt": "インポート時刻: {{time}}",
+      "lastAction": "直近の操作: {{action}}",
+      "previewRowsCols": "{{rows}} 行 / {{cols}} 列、現在は先頭 {{previewRows}} 行を表示しています。",
+      "rowsCols": "{{rows}} 行 / {{cols}} 列",
+      "source": "ソース: {{source}}",
+      "selectionKind": "選択タイプ: {{kind}}",
+      "lastHandoff": "直近の引き渡し: {{time}}",
+      "pairingPreferred": "Pairing Code 優先",
+      "pairingDescription": "主経路は Pairing Code を Excel Add-in に貼り付け、Add-in からローカル Desktop runtime を自動検出させることです。Bridge Token と JSON インポートは高度なフォールバックとしてのみ使います。",
+      "pairingHint": "このコードを Excel Add-in に入力し、Auto Detect Desktop を押してから workbook を読み取り、コンテキストを送信します。",
+      "hostApi": "Host API",
+      "advancedConfig": "高度な設定",
+      "advancedDescription": "自動検出が使えない場合のみ使用してください。Bridge JSON を手動でコピーするか、長期 bridge token を使えます。",
+      "bridgeToken": "Bridge Token"
+    },
+    "excelActions": {
+      "import": "直近の操作: プレビューをインポート",
+      "clear": "直近の操作: インポートをクリア",
+      "handoff-workbench": "直近の操作: ワークベンチへ引き渡し",
+      "handoff-chat": "直近の操作: 追加分析を開始"
+    },
+    "sourceType": {
+      "excelAddin": "Excel Add-in",
+      "desktopFile": "Desktop ファイル取り込み"
+    }
+  },
+  "excel": {
+    "title": "Excel Companion",
+    "description": "Phase 2 ではローカル完結の実ループに切り替えます。Excel / CSV を取り込み、ワークシート概要とサンプル行をローカル解析し、その結果を後続分析へ渡します。",
+    "cards": {
+      "latestImport": "最新の取り込み",
+      "currentStatus": "現在の状態",
+      "analysisScope": "分析範囲",
+      "worksheetSummary": "ワークシート概要",
+      "samplePreview": "サンプルプレビュー"
+    },
+    "actions": {
+      "chooseFile": "ローカル Excel を選択",
+      "importing": "取り込み中…",
+      "markWorkbench": "ワークベンチへ渡す",
+      "startAnalysis": "後続分析を開始",
+      "clearImport": "取り込みをクリア",
+      "wholeWorksheet": "ワークシート全体",
+      "previewRange": "プレビュー範囲",
+      "selected": "選択済み",
+      "viewPreview": "プレビューを見る"
+    },
+    "status": {
+      "noFile": "まだファイルが選択されていません",
+      "supportedFiles": ".xlsx、.xls、.csv に対応し、ローカル解析後はプレビュー概要のみ保持します。",
+      "ready": "プレビュー可能",
+      "error": "取り込み失敗",
+      "idle": "取り込み待ち",
+      "previewHint": "取り込み後にワークシート、列、サンプル行を確認できます。"
+    },
+    "labels": {
+      "importedAt": "取り込み時刻: {{time}}",
+      "currentPreview": "現在のプレビュー: {{sheet}} / {{rows}} 行",
+      "scopeDescription": "ワークシート全体を分析することも、現在のプレビューから指定した行範囲だけをワークベンチや Chat に送ることもできます。",
+      "rangeDescription": "現在はプレビューの {{start}} 行目から {{end}} 行目を分析範囲として送信します。",
+      "worksheetDescription": "現在はワークシート全体の概要を分析範囲として送信します。",
+      "worksheetCount": "{{rows}} 行 / {{cols}} 列",
+      "previewCount": "{{sheet}} / {{rows}} 行 / {{cols}} 列",
+      "tableHint": "ローカルファイルを選ぶと、ここに列名とサンプルデータが表示され、構造を確認できます。"
+    }
+  },
+  "enterprise": {
+    "title": "Enterprise Access",
+    "description": "このページは現在、組織名とアカウント入力、ログイン/ログアウトの模擬、ローカル Device ID に基づく登録状態の切り替えというローカル完結のプレースホルダーループのみを提供します。",
+    "cards": {
+      "session": "企業ログインのプレースホルダー",
+      "device": "デバイス登録のプレースホルダー",
+      "connectorSkeleton": "企業コネクタの骨格",
+      "auditAndPreview": "監査イベントと応答プレビュー"
+    },
+    "actions": {
+      "login": "ログイン",
+      "logout": "ログアウト",
+      "refreshToken": "Token を更新",
+      "registerDevice": "デバイス登録",
+      "unregisterDevice": "登録解除",
+      "connect": "接続",
+      "disconnect": "切断",
+      "saveConfig": "設定を保存",
+      "applyPreset": "推奨テンプレートを適用",
+      "applyAndTest": "適用してテスト",
+      "testConnection": "接続テスト",
+      "previewData": "応答をプレビュー",
+      "mock": "Mock",
+      "http": "HTTP"
+    },
+    "labels": {
+      "organizationPlaceholder": "企業ドメイン / Organization",
+      "accountPlaceholder": "アカウント",
+      "currentStatus": "現在の状態: {{status}}",
+      "loggedIn": "{{account}} としてログイン済み",
+      "loggedOut": "未ログイン",
+      "token": "Token: {{token}}",
+      "expiresAt": "有効期限: {{time}}",
+      "deviceId": "ローカル Device ID",
+      "deviceRegistered": "デバイスは登録済みとして記録されています",
+      "deviceUnregistered": "デバイスは未登録です",
+      "connectorStatus": "状態: {{status}} · 転送: {{transport}}{{checkedAt}}",
+      "checkedAt": " · 最終確認 {{time}}",
+      "lastError": "直近のエラー: {{error}}",
+      "transportHelp": "HTTP モードでは、リクエストパス、Query パラメータ、静的 token、追加ヘッダーを上書きして企業内ゲートウェイに合わせられます。",
+      "querySyncHint": "成功したクエリは connector 状態へ反映され、HTTP エラー時の詳細も左側カードに表示されます。",
+      "emptyPreview": "任意の Enterprise Connector を接続して「応答をプレビュー」を押すと、最新クエリの概要と payload プレビューがここに表示されます。",
+      "emptyAudit": "企業監査イベントはまだありません。ログイン、デバイス登録、Token 更新、Connector 切替後にここへ記録されます。"
+    },
+    "fields": {
+      "tokenMissing": "未発行",
+      "timeMissing": "未設定",
+      "requestUrl": "リクエスト URL",
+      "reachable": "到達可否",
+      "authenticated": "認証状態",
+      "suggestions": "提案",
+      "queryFields": "Payload フィールド数",
+      "organization": "組織",
+      "datasetCount": "データセット数",
+      "freshness": "更新頻度",
+      "templateCount": "テンプレート数",
+      "scope": "適用範囲",
+      "latestVersion": "最新バージョン",
+      "reportCount": "レポート数",
+      "ready": "準備完了",
+      "draft": "下書き",
+      "httpResponse": "HTTP 応答",
+      "mockResponse": "Mock 応答",
+      "mockTransport": "Mock transport",
+      "unknown": "不明",
+      "yes": "はい",
+      "no": "いいえ"
+    },
+    "placeholders": {
+      "connectorEndpoint": "コネクタエンドポイント",
+      "requestPath": "リクエストパス上書き。例: /gateway/query",
+      "queryParams": "Query パラメータ JSON。例: {\"tenant\":\"metal\",\"workspace\":\"macro\"}",
+      "authHeader": "認証ヘッダー名",
+      "authToken": "固定 token / API key",
+      "extraHeaders": "追加ヘッダー JSON。例: {\"X-Workspace\":\"macro-desk\"}"
+    }
+  },
+  "guide": {
+    "title": "ガイド",
+    "description": "リサーチワークベンチシェルの現在範囲とトラブルシュート入口です。",
+    "cards": {
+      "includedTitle": "この段階に含まれるもの",
+      "includedBody": "リサーチワークベンチのナビゲーションシェル、Personal / Enterprise / Mixed モード切替、ローカル runtime 適応レイヤー、Excel Companion プレースホルダー、企業ログインとデバイス登録のプレースホルダーです。",
+      "excludedTitle": "まだ含まれていないもの",
+      "excludedBody": "本番の Wind / 鋼聯 接続、週報生成、実際の企業 SSO、正式な権限制御はまだありません。",
+      "troubleshootingTitle": "問題が起きたとき最初に見る場所",
+      "troubleshootingBody": "まず Gateway がオンラインか確認し、その後モデル設定、ローカル runtime 状態、正しいワークベンチモードかを確認してください。",
+      "placeholderTitle": "なぜまだプレースホルダーがあるのか",
+      "placeholderBody": "この段階では、外部システム接続に製品判断を早期に結び付けず、まずシェルと状態フローを検証することを目的にしています。"
+    }
+  }
+}

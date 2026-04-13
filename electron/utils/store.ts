@@ -69,6 +69,11 @@ export interface AppSettings {
       transportMode: 'mock' | 'http';
       status: 'idle' | 'connected' | 'error';
       endpoint: string;
+      requestPath: string;
+      queryParamsJson: string;
+      authHeaderName: string;
+      authToken: string | null;
+      extraHeadersJson: string;
       lastCheckedAt: string | null;
       lastError: string | null;
     }[];
@@ -81,7 +86,11 @@ export interface AppSettings {
         | 'device-revoke'
         | 'token-refresh'
         | 'connector-connect'
-        | 'connector-disconnect';
+        | 'connector-disconnect'
+        | 'connector-test-success'
+        | 'connector-test-error'
+        | 'connector-query-success'
+        | 'connector-query-error';
       target: string;
       actor: string;
       at: string;
@@ -168,6 +177,11 @@ function createDefaultSettings(): AppSettings {
           transportMode: 'mock',
           status: 'idle',
           endpoint: 'https://enterprise.local/data-gateway',
+          requestPath: '',
+          queryParamsJson: '',
+          authHeaderName: 'Authorization',
+          authToken: null,
+          extraHeadersJson: '',
           lastCheckedAt: null,
           lastError: null,
         },
@@ -177,6 +191,11 @@ function createDefaultSettings(): AppSettings {
           transportMode: 'mock',
           status: 'idle',
           endpoint: 'https://enterprise.local/template-center',
+          requestPath: '',
+          queryParamsJson: '',
+          authHeaderName: 'Authorization',
+          authToken: null,
+          extraHeadersJson: '',
           lastCheckedAt: null,
           lastError: null,
         },
@@ -186,6 +205,11 @@ function createDefaultSettings(): AppSettings {
           transportMode: 'mock',
           status: 'idle',
           endpoint: 'https://enterprise.local/report-service',
+          requestPath: '',
+          queryParamsJson: '',
+          authHeaderName: 'Authorization',
+          authToken: null,
+          extraHeadersJson: '',
           lastCheckedAt: null,
           lastError: null,
         },

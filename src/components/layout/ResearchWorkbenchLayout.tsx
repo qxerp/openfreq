@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BookOpen, Building2, FileSpreadsheet, LayoutGrid, MessageSquarePlus, Settings } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { TitleBar } from './TitleBar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -37,20 +38,8 @@ function getSessionBucket(activityMs: number, nowMs: number): SessionBucketKey {
 }
 
 const INITIAL_NOW_MS = Date.now();
-const MODE_OPTIONS: Array<{ value: WorkbenchMode; label: string }> = [
-  { value: 'personal', label: 'Personal' },
-  { value: 'enterprise', label: 'Enterprise' },
-  { value: 'mixed', label: 'Mixed' },
-];
-
-const NAV_ITEMS = [
-  { to: '/workbench', label: 'Workbench', icon: LayoutGrid, testId: 'research-nav-workbench' },
-  { to: '/excel-companion', label: 'Excel Companion', icon: FileSpreadsheet, testId: 'research-nav-excel-companion' },
-  { to: '/enterprise-access', label: 'Enterprise Access', icon: Building2, testId: 'research-nav-enterprise-access' },
-  { to: '/guide', label: 'Guide', icon: BookOpen, testId: 'research-nav-guide' },
-] as const;
-
 export function ResearchWorkbenchLayout() {
+  const { t } = useTranslation(['research', 'settings']);
   const navigate = useNavigate();
   const location = useLocation();
   const workbenchMode = useSettingsStore((state) => state.workbenchMode);
@@ -112,6 +101,19 @@ export function ResearchWorkbenchLayout() {
     return grouped.filter((bucket) => bucket.sessions.length > 0);
   }, [nowMs, sessionLastActivity, sessions]);
 
+  const modeOptions: Array<{ value: WorkbenchMode; label: string }> = [
+    { value: 'personal', label: t('settings:appearance.workbenchModePersonal') },
+    { value: 'enterprise', label: t('settings:appearance.workbenchModeEnterprise') },
+    { value: 'mixed', label: t('settings:appearance.workbenchModeMixed') },
+  ];
+
+  const navItems = [
+    { to: '/workbench', label: t('research:layout.nav.workbench'), icon: LayoutGrid, testId: 'research-nav-workbench' },
+    { to: '/excel-companion', label: t('research:layout.nav.excelCompanion'), icon: FileSpreadsheet, testId: 'research-nav-excel-companion' },
+    { to: '/enterprise-access', label: t('research:layout.nav.enterpriseAccess'), icon: Building2, testId: 'research-nav-enterprise-access' },
+    { to: '/guide', label: t('research:layout.nav.guide'), icon: BookOpen, testId: 'research-nav-guide' },
+  ] as const;
+
   return (
     <div
       data-testid="main-layout"
@@ -121,7 +123,7 @@ export function ResearchWorkbenchLayout() {
 
       <div className="flex items-center gap-2 border-b border-slate-200/80 bg-[#e7ebf7]/95 px-4 py-2 text-sm dark:border-slate-800 dark:bg-[#142033]/90">
         <div className="rounded-2xl bg-white/85 px-4 py-1.5 font-semibold text-slate-800 shadow-sm dark:bg-slate-900/70 dark:text-slate-100">
-          Research Workbench
+          {t('research:layout.title')}
         </div>
         <Badge className="rounded-full border-slate-200 bg-white/80 text-slate-700 shadow-none dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-200">
           local runtime shell
@@ -137,8 +139,8 @@ export function ResearchWorkbenchLayout() {
                   <img src={logoSvg} alt="FreqClaw" className="h-6 w-6" />
                 </div>
                 <div>
-                  <p className="text-[22px] font-semibold leading-none text-slate-900 dark:text-slate-50">研究工作台</p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">最小闭环壳</p>
+                  <p className="text-[22px] font-semibold leading-none text-slate-900 dark:text-slate-50">{t('research:layout.title')}</p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t('research:layout.subtitle')}</p>
                 </div>
               </div>
               <Button
@@ -151,12 +153,12 @@ export function ResearchWorkbenchLayout() {
                 }}
               >
                 <MessageSquarePlus className="mr-2 h-4 w-4" />
-                新对话
+                {t('research:layout.newChat')}
               </Button>
             </div>
 
             <div className="mt-4 flex flex-wrap gap-2">
-              {NAV_ITEMS.map((tab) => {
+              {navItems.map((tab) => {
                 const Icon = tab.icon;
                 const active = location.pathname === tab.to;
                 return (
@@ -182,29 +184,33 @@ export function ResearchWorkbenchLayout() {
           <div className="mt-4 rounded-[24px] border border-white/80 bg-white/80 p-4 shadow-sm dark:border-slate-800/80 dark:bg-slate-900/80">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Workbench Mode</p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">切换 Personal / Enterprise / Mixed</p>
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{t('research:layout.modeTitle')}</p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t('research:layout.modeDescription')}</p>
               </div>
               <Badge className="rounded-full border-orange-200 bg-orange-50 text-orange-800 shadow-none dark:border-slate-700 dark:bg-slate-800 dark:text-orange-200">
-                mode
+                {t('research:layout.modeBadge')}
               </Badge>
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
-              {MODE_OPTIONS.map((option) => (
+              {modeOptions.map((option) => (
                 <Button
                   key={option.value}
-                  type="button"
+                  asChild
                   variant={workbenchMode === option.value ? 'secondary' : 'outline'}
                   className="rounded-full"
-                  onClick={() => setWorkbenchMode(option.value)}
                 >
-                  {option.label}
+                  <NavLink
+                    to={option.value === 'enterprise' ? '/enterprise-access' : '/workbench'}
+                    onClick={() => setWorkbenchMode(option.value)}
+                  >
+                    {option.label}
+                  </NavLink>
                 </Button>
               ))}
             </div>
             <p data-testid="sidebar-workspace-persona" className="mt-3 text-xs text-slate-500 dark:text-slate-400">
               <span className="font-medium text-slate-700 dark:text-slate-300">
-                {MODE_OPTIONS.find((option) => option.value === workbenchMode)?.label || 'Personal'}
+                {modeOptions.find((option) => option.value === workbenchMode)?.label || t('settings:appearance.workbenchModePersonal')}
               </span>
               {' · '}
               <span className="font-medium text-slate-700 dark:text-slate-300">已加载：</span>{' '}

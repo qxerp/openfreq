@@ -2,36 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { hostApiFetch, uploadLearningMaterial, type LearningMaterial } from '@/lib/host-api';
 import type { WorkbenchRuntimePayload } from '@/types/workbench';
 import type { ExcelContextPayload } from '../../../shared/excel-context';
 
-const MODE_SUMMARY: Record<string, { title: string; description: string; badge: string }> = {
-  personal: {
-    title: 'Personal',
-    description: '聚焦本地研究资料、个人工作流和即时对话。',
-    badge: 'Local-first',
-  },
-  enterprise: {
-    title: 'Enterprise',
-    description: '聚焦企业接入、设备可信状态和组织内协作入口。',
-    badge: 'Org-ready',
-  },
-  mixed: {
-    title: 'Mixed',
-    description: '同时保留本地研究资料和企业接入能力，适合混合场景。',
-    badge: 'Hybrid',
-  },
-};
-
-const EXCEL_ACTION_LABEL: Record<string, string> = {
-  import: '最近动作：已导入预览',
-  clear: '最近动作：已清空导入',
-  'handoff-workbench': '最近动作：已标记到工作台',
-  'handoff-chat': '最近动作：已发起后续分析',
-};
+function toDisplayLocale(language: string): string {
+  if (language.startsWith('ja')) return 'ja-JP';
+  if (language.startsWith('zh')) return 'zh-CN';
+  return 'en-US';
+}
 
 export function ResearchWorkbenchPage() {
+  const { t, i18n } = useTranslation(['research']);
   const navigate = useNavigate();
   const materialsInputRef = useRef<HTMLInputElement>(null);
   const [runtime, setRuntime] = useState<WorkbenchRuntimePayload | null>(null);
@@ -53,7 +36,13 @@ export function ResearchWorkbenchPage() {
     };
   }, []);
 
-  const summary = MODE_SUMMARY[runtime?.mode || 'personal'];
+  const displayLocale = toDisplayLocale(i18n.resolvedLanguage || i18n.language);
+  const modeKey = runtime?.mode || 'personal';
+  const summary = {
+    title: t(`research:mode.${modeKey}.title`),
+    description: t(`research:mode.${modeKey}.description`),
+    badge: t(`research:mode.${modeKey}.badge`),
+  };
   const excelSession = runtime?.excelCompanion;
   const excelPreview = excelSession?.preview;
   const researchContext = runtime?.researchContext;
@@ -143,13 +132,13 @@ export function ResearchWorkbenchPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-sm font-medium uppercase tracking-[0.25em] text-slate-400 dark:text-slate-500">
-              Research Workbench
+              {t('research:workbench.eyebrow')}
             </p>
             <h1 className="mt-3 text-[34px] font-semibold tracking-tight text-slate-900 dark:text-slate-50">
-              研究工作台壳
+              {t('research:workbench.title')}
             </h1>
             <p className="mt-3 max-w-2xl text-[15px] leading-8 text-slate-600 dark:text-slate-300">
-              当前版本保留最小可用闭环：模式切换、本地 runtime 摘要、Excel Companion 本地导入预览，以及企业登录与设备注册占位版。
+              {t('research:workbench.description')}
             </p>
           </div>
           <Badge className="rounded-full border-orange-200 bg-orange-50 px-4 py-1 text-orange-800 shadow-none dark:border-slate-700 dark:bg-slate-800 dark:text-orange-200">
@@ -159,68 +148,74 @@ export function ResearchWorkbenchPage() {
 
         <div className="mt-6 grid gap-4 xl:grid-cols-3">
           <article className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
-            <p className="text-sm text-slate-400 dark:text-slate-500">当前模式</p>
+            <p className="text-sm text-slate-400 dark:text-slate-500">{t('research:workbench.cards.currentMode')}</p>
             <h2 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-slate-100">{summary.title}</h2>
             <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">{summary.description}</p>
           </article>
           <article className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
-            <p className="text-sm text-slate-400 dark:text-slate-500">本阶段范围</p>
+            <p className="text-sm text-slate-400 dark:text-slate-500">{t('research:workbench.cards.phaseScope')}</p>
             <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
-              不接正式 Wind / 钢联，不做周报生成，只验证本地壳层、状态和交互骨架。
+              {t('research:workbench.cards.phaseScopeDescription')}
             </p>
           </article>
           <article className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
-            <p className="text-sm text-slate-400 dark:text-slate-500">本地 runtime</p>
+            <p className="text-sm text-slate-400 dark:text-slate-500">{t('research:workbench.cards.localRuntime')}</p>
             <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
-              {runtime?.gateway.state || 'loading'}
+              {runtime?.gateway.state || t('research:workbench.status.loading')}
             </p>
             <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
-              Gateway 端口：{runtime?.gateway.port ?? 18789}
+              {t('research:workbench.cards.gatewayPort', { port: runtime?.gateway.port ?? 18789 })}
             </p>
           </article>
         </div>
 
         <div className="mt-6 rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
-          <p className="text-sm text-slate-400 dark:text-slate-500">下一步入口</p>
+          <p className="text-sm text-slate-400 dark:text-slate-500">{t('research:workbench.cards.nextActions')}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button type="button" variant="outline" className="rounded-full" onClick={() => navigate('/chat?new=1')}>
-              开始新对话
+              {t('research:workbench.actions.startChat')}
             </Button>
             <Button type="button" variant="outline" className="rounded-full" onClick={() => navigate('/excel-companion')}>
-              打开 Excel Companion
+              {t('research:workbench.actions.openExcel')}
             </Button>
             <Button type="button" variant="outline" className="rounded-full" onClick={() => navigate('/enterprise-access')}>
-              打开 Enterprise Access
+              {t('research:workbench.actions.openEnterprise')}
             </Button>
           </div>
         </div>
 
         <div className="mt-6 grid gap-4 xl:grid-cols-[0.9fr_1.1fr]">
           <article className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
-            <p className="text-sm text-slate-400 dark:text-slate-500">最近 Excel 上下文</p>
+            <p className="text-sm text-slate-400 dark:text-slate-500">{t('research:workbench.cards.recentExcelContext')}</p>
             <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
-              {excelSession?.fileName || '尚未导入本地数据集'}
+              {excelSession?.fileName || t('research:workbench.status.noDataset')}
             </p>
             <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
               {excelSession?.importedAt
-                ? `最近导入时间：${new Date(excelSession.importedAt).toLocaleString('zh-CN')}`
-                : '导入 Excel / CSV 后，工作台会在这里显示最近一次本地数据上下文。'}
+                ? t('research:workbench.labels.importedAt', { time: new Date(excelSession.importedAt).toLocaleString(displayLocale) })
+                : t('research:workbench.status.noExcelContextDescription')}
             </p>
             {excelSession?.lastAction ? (
               <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
-                {EXCEL_ACTION_LABEL[excelSession.lastAction] || `最近动作：${excelSession.lastAction}`}
+                {t(`research:workbench.excelActions.${excelSession.lastAction}`, {
+                  defaultValue: t('research:workbench.labels.lastAction', { action: excelSession.lastAction }),
+                })}
               </p>
             ) : null}
           </article>
           <article className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
-            <p className="text-sm text-slate-400 dark:text-slate-500">预览摘要</p>
+            <p className="text-sm text-slate-400 dark:text-slate-500">{t('research:workbench.cards.previewSummary')}</p>
             {excelPreview ? (
               <>
                 <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
                   {excelPreview.sheetName}
                 </p>
                 <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
-                  {excelPreview.totalRows} 行 / {excelPreview.totalColumns} 列，当前展示前 {excelPreview.rows.length} 行。
+                  {t('research:workbench.labels.previewRowsCols', {
+                    rows: excelPreview.totalRows,
+                    cols: excelPreview.totalColumns,
+                    previewRows: excelPreview.rows.length,
+                  })}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {excelPreview.columns.slice(0, 4).map((column) => (
@@ -236,7 +231,7 @@ export function ResearchWorkbenchPage() {
               </>
             ) : (
               <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
-                还没有可复用的表格结构预览。Phase 2 完成后，Excel Companion 会把最近一次导入的结构摘要显示在这里。
+                {t('research:workbench.status.noPreview')}
               </p>
             )}
           </article>
@@ -246,22 +241,29 @@ export function ResearchWorkbenchPage() {
           <article className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-sm text-slate-400 dark:text-slate-500">当前研究上下文</p>
+                <p className="text-sm text-slate-400 dark:text-slate-500">{t('research:workbench.cards.currentResearchContext')}</p>
                 <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
                   {researchContext?.activeExcelContext
                     ? `${researchContext.activeExcelContext.workbookName} / ${researchContext.activeExcelContext.sheetName}`
-                    : '尚未设置当前 Excel 上下文'}
+                    : t('research:workbench.status.noExcelContext')}
                 </p>
                 <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
                   {researchContext?.activeExcelContext
-                    ? `${researchContext.activeExcelContext.totalRows} 行 / ${researchContext.activeExcelContext.totalColumns} 列`
-                    : '从 Excel Companion 标记到工作台后，这里会保留当前数据上下文。'}
+                    ? t('research:workbench.labels.rowsCols', {
+                      rows: researchContext.activeExcelContext.totalRows,
+                      cols: researchContext.activeExcelContext.totalColumns,
+                    })
+                    : t('research:workbench.status.noExcelContextDescription')}
                 </p>
                 {researchContext?.activeExcelContext ? (
                   <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
-                    来源：{researchContext.activeExcelContext.source === 'excel-addin' ? 'Excel Add-in' : 'Desktop 文件导入'}
+                    {t('research:workbench.labels.source', {
+                      source: researchContext.activeExcelContext.source === 'excel-addin'
+                        ? t('research:workbench.sourceType.excelAddin')
+                        : t('research:workbench.sourceType.desktopFile'),
+                    })}
                     {researchContext.activeExcelContext.selection?.kind
-                      ? ` · 选择类型：${researchContext.activeExcelContext.selection.kind}`
+                      ? ` · ${t('research:workbench.labels.selectionKind', { kind: researchContext.activeExcelContext.selection.kind })}`
                       : ''}
                   </p>
                 ) : null}
@@ -273,13 +275,13 @@ export function ResearchWorkbenchPage() {
                 disabled={!researchContext?.activeExcelContext && (researchContext?.activeMaterials.length ?? 0) === 0}
                 onClick={() => void clearResearchContext()}
               >
-                清除上下文
+                {t('research:workbench.actions.clearContext')}
               </Button>
             </div>
 
             {researchContext?.lastHandoffAt ? (
               <p className="mt-3 text-xs text-slate-400 dark:text-slate-500">
-                最近交接：{new Date(researchContext.lastHandoffAt).toLocaleString('zh-CN')}
+                {t('research:workbench.labels.lastHandoff', { time: new Date(researchContext.lastHandoffAt).toLocaleString(displayLocale) })}
               </p>
             ) : null}
 
@@ -299,7 +301,7 @@ export function ResearchWorkbenchPage() {
           </article>
 
           <article className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
-            <p className="text-sm text-slate-400 dark:text-slate-500">本地研究资料</p>
+            <p className="text-sm text-slate-400 dark:text-slate-500">{t('research:workbench.cards.localMaterials')}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button
                 type="button"
@@ -309,7 +311,7 @@ export function ResearchWorkbenchPage() {
                 disabled={isUploadingMaterials}
                 onClick={() => materialsInputRef.current?.click()}
               >
-                {isUploadingMaterials ? '上传中…' : '上传资料'}
+                {isUploadingMaterials ? t('research:workbench.actions.uploadingMaterials') : t('research:workbench.actions.uploadMaterials')}
               </Button>
               <Button
                 type="button"
@@ -318,7 +320,7 @@ export function ResearchWorkbenchPage() {
                 disabled={!runtime?.learningMaterials.length}
                 onClick={() => void refreshRuntime()}
               >
-                刷新列表
+                {t('research:workbench.actions.refreshList')}
               </Button>
             </div>
             {runtime?.learningMaterials.length ? (
@@ -348,7 +350,7 @@ export function ResearchWorkbenchPage() {
                             : [...(researchContext?.activeMaterialIds ?? []), material.id],
                         })}
                       >
-                        {isActive ? '移出上下文' : '加入上下文'}
+                        {isActive ? t('research:workbench.actions.removeContext') : t('research:workbench.actions.addContext')}
                       </Button>
                       <Button
                         type="button"
@@ -359,7 +361,7 @@ export function ResearchWorkbenchPage() {
                         disabled={removingMaterialId === material.id}
                         onClick={() => void removeLearningMaterial(material)}
                       >
-                        {removingMaterialId === material.id ? '删除中…' : '删除'}
+                        {removingMaterialId === material.id ? t('research:workbench.actions.removing') : t('research:workbench.actions.remove')}
                       </Button>
                     </div>
                   );
@@ -367,7 +369,7 @@ export function ResearchWorkbenchPage() {
               </div>
             ) : (
               <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
-                还没有本地研究资料。后续可以把 Learning Materials 接进这里作为当前研究上下文的一部分。
+                {t('research:workbench.status.noMaterials')}
               </p>
             )}
           </article>
@@ -376,12 +378,12 @@ export function ResearchWorkbenchPage() {
         <div className="mt-6 rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-sm text-slate-400 dark:text-slate-500">Excel Add-in Bridge</p>
+              <p className="text-sm text-slate-400 dark:text-slate-500">{t('research:workbench.cards.excelBridge')}</p>
               <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
-                Pairing Code 优先
+                {t('research:workbench.labels.pairingPreferred')}
               </p>
               <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
-                现在主路径是把 Pairing Code 贴到 Excel Add-in，再让 Add-in 自动探测本机 Desktop runtime。Bridge Token 和 JSON 导入只作为高级兜底。
+                {t('research:workbench.labels.pairingDescription')}
               </p>
             </div>
             <Button
@@ -393,7 +395,7 @@ export function ResearchWorkbenchPage() {
                 void navigator.clipboard.writeText(runtime?.desktopBridge.pairingCode || '');
               }}
             >
-              复制 Pairing Code
+              {t('research:workbench.actions.copyPairingCode')}
             </Button>
           </div>
 
@@ -401,14 +403,14 @@ export function ResearchWorkbenchPage() {
             <div className="rounded-2xl border border-slate-200 bg-white/80 p-4 dark:border-slate-700 dark:bg-slate-900/60">
               <p className="text-xs uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">Pairing Code</p>
               <p className="mt-2 break-all font-mono text-lg font-semibold text-slate-900 dark:text-slate-100">
-                {runtime?.desktopBridge.pairingCode || 'loading'}
+                {runtime?.desktopBridge.pairingCode || t('research:workbench.status.loading')}
               </p>
               <p className="mt-3 text-xs leading-6 text-slate-500 dark:text-slate-400">
-                在 Excel Add-in 中输入这串 code，先点 Auto Detect Desktop，再读取 workbook 并推送上下文。
+                {t('research:workbench.labels.pairingHint')}
               </p>
-              <p className="text-xs uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">Host API</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">{t('research:workbench.labels.hostApi')}</p>
               <p className="mt-2 break-all text-sm font-medium text-slate-800 dark:text-slate-100">
-                {runtime?.desktopBridge.hostApiBaseUrl || 'loading'}
+                {runtime?.desktopBridge.hostApiBaseUrl || t('research:workbench.status.loading')}
               </p>
             </div>
 
@@ -418,15 +420,15 @@ export function ResearchWorkbenchPage() {
               className="rounded-2xl border border-slate-200 bg-white/80 p-4 dark:border-slate-700 dark:bg-slate-900/60"
             >
               <summary className="cursor-pointer list-none text-sm font-semibold text-slate-900 dark:text-slate-100">
-                高级配置
+                {t('research:workbench.labels.advancedConfig')}
               </summary>
               <p className="mt-3 text-xs leading-6 text-slate-500 dark:text-slate-400">
-                仅在自动探测不可用时使用。可以手动复制 Bridge JSON 或直接使用长期 bridge token。
+                {t('research:workbench.labels.advancedDescription')}
               </p>
               <div className="mt-4">
-                <p className="text-xs uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">Bridge Token</p>
+                <p className="text-xs uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">{t('research:workbench.labels.bridgeToken')}</p>
                 <p className="mt-2 break-all font-mono text-xs text-slate-700 dark:text-slate-200">
-                  {runtime?.desktopBridge.excelAddinBridgeToken || 'loading'}
+                  {runtime?.desktopBridge.excelAddinBridgeToken || t('research:workbench.status.loading')}
                 </p>
               </div>
               <Button
@@ -438,7 +440,7 @@ export function ResearchWorkbenchPage() {
                   void navigator.clipboard.writeText(bridgeConfigJson);
                 }}
               >
-                复制 Bridge JSON
+                {t('research:workbench.actions.copyBridgeJson')}
               </Button>
               <pre className="mt-4 overflow-x-auto rounded-2xl bg-slate-950 px-4 py-4 text-xs leading-6 text-slate-100">
                 {bridgeConfigJson || '{\n  "hostApiBaseUrl": "...",\n  "excelAddinBridgeToken": "..."\n}'}

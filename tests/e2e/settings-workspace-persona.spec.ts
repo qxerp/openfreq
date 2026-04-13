@@ -1,6 +1,18 @@
 import { completeSetup, expect, test } from './fixtures/electron';
 
 test.describe('Workbench mode settings', () => {
+  test('switches to enterprise mode from settings', async ({ page }) => {
+    await completeSetup(page);
+
+    await expect(page.getByTestId('main-layout')).toBeVisible();
+    await page.getByTestId('sidebar-nav-settings').click();
+    await expect(page.getByTestId('settings-page')).toBeVisible();
+
+    await page.getByTestId('settings-workbench-mode-enterprise').click();
+    await expect(page).toHaveURL(/#\/enterprise-access/);
+    await expect(page.getByTestId('research-enterprise-access-page')).toBeVisible();
+  });
+
   test('switches to mixed mode from settings', async ({ page }) => {
     await completeSetup(page);
 

@@ -7,6 +7,7 @@ const parseJsonBodyMock = vi.fn();
 const sendJsonMock = vi.fn();
 const loadOrCreateDeviceIdentityMock = vi.fn();
 const getPortMock = vi.fn();
+const queryEnterpriseConnectorMock = vi.fn();
 
 vi.mock('@electron/utils/store', () => ({
   getAllSettings: (...args: unknown[]) => getAllSettingsMock(...args),
@@ -26,6 +27,14 @@ vi.mock('@electron/utils/config', () => ({
   getPort: (...args: unknown[]) => getPortMock(...args),
 }));
 
+vi.mock('@electron/utils/enterprise-connector', async () => {
+  const actual = await vi.importActual<typeof import('@electron/utils/enterprise-connector')>('@electron/utils/enterprise-connector');
+  return {
+    ...actual,
+    queryEnterpriseConnector: (...args: unknown[]) => queryEnterpriseConnectorMock(...args),
+  };
+});
+
 vi.mock('electron', () => ({
   app: {
     getPath: vi.fn(() => '/tmp/clawx-user-data'),
@@ -38,6 +47,14 @@ describe('handleWorkbenchRoutes', () => {
     getPortMock.mockReturnValue(13210);
     loadOrCreateDeviceIdentityMock.mockResolvedValue({
       deviceId: 'device-123',
+    });
+    queryEnterpriseConnectorMock.mockResolvedValue({
+      service: 'data-gateway',
+      generatedAt: '2026-04-12T00:00:00.000Z',
+      summary: 'Mock market dataset manifest ready.',
+      payload: {
+        instruments: ['CU', 'AL'],
+      },
     });
     getAllSettingsMock.mockResolvedValue({
       workbenchMode: 'mixed',
@@ -392,6 +409,11 @@ describe('handleWorkbenchRoutes', () => {
             transportMode: 'mock',
             status: 'connected',
             endpoint: 'https://enterprise.local/data-gateway',
+            requestPath: '',
+            queryParamsJson: '',
+            authHeaderName: 'Authorization',
+            authToken: null,
+            extraHeadersJson: '',
             lastCheckedAt: '2026-04-10T00:00:00.000Z',
             lastError: null,
           },
@@ -401,6 +423,11 @@ describe('handleWorkbenchRoutes', () => {
             transportMode: 'mock',
             status: 'idle',
             endpoint: 'https://enterprise.local/template-center',
+            requestPath: '',
+            queryParamsJson: '',
+            authHeaderName: 'Authorization',
+            authToken: null,
+            extraHeadersJson: '',
             lastCheckedAt: null,
             lastError: null,
           },
@@ -410,6 +437,11 @@ describe('handleWorkbenchRoutes', () => {
             transportMode: 'mock',
             status: 'idle',
             endpoint: 'https://enterprise.local/report-service',
+            requestPath: '',
+            queryParamsJson: '',
+            authHeaderName: 'Authorization',
+            authToken: null,
+            extraHeadersJson: '',
             lastCheckedAt: null,
             lastError: null,
           },
@@ -442,6 +474,360 @@ describe('handleWorkbenchRoutes', () => {
         result: expect.objectContaining({
           service: 'data-gateway',
           summary: expect.stringContaining('Mock market dataset manifest'),
+        }),
+        state: expect.objectContaining({
+          connectors: [
+            expect.objectContaining({
+              service: 'data-gateway',
+              status: 'connected',
+              lastError: null,
+              lastCheckedAt: expect.any(String),
+            }),
+            expect.anything(),
+            expect.anything(),
+          ],
+          auditEvents: [
+            expect.objectContaining({
+              action: 'connector-query-success',
+              target: 'data-gateway',
+            }),
+          ],
+        }),
+      }),
+    );
+    expect(setSettingMock).toHaveBeenCalledWith(
+      'enterpriseAccess',
+      expect.objectContaining({
+        connectors: [
+          expect.objectContaining({
+            service: 'data-gateway',
+            status: 'connected',
+            lastError: null,
+            lastCheckedAt: expect.any(String),
+          }),
+          expect.anything(),
+          expect.anything(),
+        ],
+      }),
+    );
+  });
+
+  it('persists enterprise connector query errors back into connector state', async () => {
+    getAllSettingsMock.mockResolvedValueOnce({
+      workbenchMode: 'mixed',
+      excelAddinBridgeToken: 'bridge-token-123',
+      excelAddinPairingCode: 'PAIR-1234',
+      excelCompanion: {
+        status: 'ready',
+        fileName: 'quotes.csv',
+        importedAt: '2026-04-10T00:00:00.000Z',
+        sourceType: 'csv',
+        lastAction: 'handoff-chat',
+        selectedSheetName: 'Sheet1',
+        analysisScope: 'worksheet',
+        rangeStartRow: 1,
+        rangeEndRow: 1,
+        sheets: [],
+        previews: [
+          {
+            sheetName: 'Sheet1',
+            totalRows: 3,
+            totalColumns: 3,
+            columns: ['Symbol', 'Price', 'Volume'],
+            rows: [['CU', 71230, 120]],
+            truncated: false,
+          },
+        ],
+        preview: {
+          sheetName: 'Sheet1',
+          totalRows: 3,
+          totalColumns: 3,
+          columns: ['Symbol', 'Price', 'Volume'],
+          rows: [['CU', 71230, 120]],
+          truncated: false,
+        },
+        errorMessage: null,
+      },
+      researchContext: {
+        activeExcelContext: null,
+        activeMaterialIds: [],
+        lastHandoffAt: null,
+      },
+      learningMaterials: [],
+      enterpriseAccess: {
+        organizationName: 'Org A',
+        accountName: 'alice',
+        loggedIn: true,
+        loggedInAt: '2026-04-10T00:00:00.000Z',
+        deviceRegistered: false,
+        deviceRegisteredAt: null,
+        accessToken: 'ent-abc',
+        tokenIssuedAt: '2026-04-10T00:00:00.000Z',
+        tokenExpiresAt: '2026-04-10T08:00:00.000Z',
+        connectors: [
+          {
+            service: 'data-gateway',
+            label: 'Data Gateway',
+            transportMode: 'http',
+            status: 'connected',
+            endpoint: 'https://enterprise.local/data-gateway',
+            requestPath: '/gateway/query',
+            queryParamsJson: '{"tenant":"metal"}',
+            authHeaderName: 'X-API-Key',
+            authToken: 'static-token-456',
+            extraHeadersJson: '',
+            lastCheckedAt: null,
+            lastError: null,
+          },
+        ],
+        auditEvents: [],
+      },
+    });
+    queryEnterpriseConnectorMock.mockRejectedValueOnce(new Error('401 Unauthorized'));
+
+    const { handleWorkbenchRoutes } = await import('@electron/api/routes/workbench');
+    parseJsonBodyMock.mockResolvedValueOnce({
+      service: 'data-gateway',
+    });
+
+    await handleWorkbenchRoutes(
+      { method: 'POST' } as IncomingMessage,
+      {} as ServerResponse,
+      new URL('http://127.0.0.1:13210/api/workbench/enterprise-access/query'),
+      {
+        gatewayManager: {
+          getStatus: () => ({ state: 'running', port: 18789 }),
+        },
+      } as never,
+    );
+
+    expect(setSettingMock).toHaveBeenCalledWith(
+      'enterpriseAccess',
+      expect.objectContaining({
+        connectors: [
+          expect.objectContaining({
+            service: 'data-gateway',
+            status: 'error',
+            lastError: '401 Unauthorized',
+            lastCheckedAt: expect.any(String),
+          }),
+        ],
+        auditEvents: [
+          expect.objectContaining({
+            action: 'connector-query-error',
+            target: 'data-gateway',
+          }),
+        ],
+      }),
+    );
+    expect(sendJsonMock).toHaveBeenCalledWith(
+      expect.anything(),
+      502,
+      expect.objectContaining({
+        success: false,
+        error: '401 Unauthorized',
+        state: expect.objectContaining({
+          connectors: [
+            expect.objectContaining({
+              service: 'data-gateway',
+              status: 'error',
+              lastError: '401 Unauthorized',
+            }),
+          ],
+        }),
+      }),
+    );
+  });
+
+  it('returns connector test diagnostics for successful checks', async () => {
+    getAllSettingsMock.mockResolvedValueOnce({
+      workbenchMode: 'mixed',
+      excelAddinBridgeToken: 'bridge-token-123',
+      excelAddinPairingCode: 'PAIR-1234',
+      excelCompanion: {
+        status: 'ready',
+        fileName: 'quotes.csv',
+        importedAt: '2026-04-10T00:00:00.000Z',
+        sourceType: 'csv',
+        lastAction: 'handoff-chat',
+        selectedSheetName: 'Sheet1',
+        analysisScope: 'worksheet',
+        rangeStartRow: 1,
+        rangeEndRow: 1,
+        sheets: [],
+        previews: [],
+        preview: null,
+        errorMessage: null,
+      },
+      researchContext: {
+        activeExcelContext: null,
+        activeMaterialIds: [],
+        lastHandoffAt: null,
+      },
+      learningMaterials: [],
+      enterpriseAccess: {
+        organizationName: 'Org A',
+        accountName: 'alice',
+        loggedIn: true,
+        loggedInAt: '2026-04-10T00:00:00.000Z',
+        deviceRegistered: false,
+        deviceRegisteredAt: null,
+        accessToken: 'ent-abc',
+        tokenIssuedAt: '2026-04-10T00:00:00.000Z',
+        tokenExpiresAt: '2026-04-10T08:00:00.000Z',
+        connectors: [
+          {
+            service: 'data-gateway',
+            label: 'Data Gateway',
+            transportMode: 'http',
+            status: 'idle',
+            endpoint: 'https://enterprise.local/data-gateway',
+            requestPath: '/gateway/query',
+            queryParamsJson: '{"tenant":"metal"}',
+            authHeaderName: 'X-API-Key',
+            authToken: 'static-token-456',
+            extraHeadersJson: '{"X-Workspace":"macro"}',
+            lastCheckedAt: null,
+            lastError: null,
+          },
+        ],
+        auditEvents: [],
+      },
+    });
+
+    const { handleWorkbenchRoutes } = await import('@electron/api/routes/workbench');
+    parseJsonBodyMock.mockResolvedValueOnce({
+      service: 'data-gateway',
+    });
+
+    await handleWorkbenchRoutes(
+      { method: 'POST' } as IncomingMessage,
+      {} as ServerResponse,
+      new URL('http://127.0.0.1:13210/api/workbench/enterprise-access/test'),
+      {
+        gatewayManager: {
+          getStatus: () => ({ state: 'running', port: 18789 }),
+        },
+      } as never,
+    );
+
+    expect(sendJsonMock).toHaveBeenCalledWith(
+      expect.anything(),
+      200,
+      expect.objectContaining({
+        success: true,
+        result: expect.objectContaining({
+          service: 'data-gateway',
+          transportMode: 'http',
+          reachable: true,
+          authenticated: true,
+          requestUrl: 'https://enterprise.local/gateway/query?tenant=metal',
+          suggestions: [
+            '当前配置未发现明显静态问题，可继续用预览返回数据验证业务 payload。',
+          ],
+          stages: [
+            expect.objectContaining({ key: 'network', status: 'success' }),
+            expect.objectContaining({ key: 'auth', status: 'success' }),
+            expect.objectContaining({ key: 'payload', status: 'success' }),
+          ],
+        }),
+      }),
+    );
+  });
+
+  it('returns connector test diagnostics for authentication failures', async () => {
+    getAllSettingsMock.mockResolvedValueOnce({
+      workbenchMode: 'mixed',
+      excelAddinBridgeToken: 'bridge-token-123',
+      excelAddinPairingCode: 'PAIR-1234',
+      excelCompanion: {
+        status: 'ready',
+        fileName: 'quotes.csv',
+        importedAt: '2026-04-10T00:00:00.000Z',
+        sourceType: 'csv',
+        lastAction: 'handoff-chat',
+        selectedSheetName: 'Sheet1',
+        analysisScope: 'worksheet',
+        rangeStartRow: 1,
+        rangeEndRow: 1,
+        sheets: [],
+        previews: [],
+        preview: null,
+        errorMessage: null,
+      },
+      researchContext: {
+        activeExcelContext: null,
+        activeMaterialIds: [],
+        lastHandoffAt: null,
+      },
+      learningMaterials: [],
+      enterpriseAccess: {
+        organizationName: 'Org A',
+        accountName: 'alice',
+        loggedIn: true,
+        loggedInAt: '2026-04-10T00:00:00.000Z',
+        deviceRegistered: false,
+        deviceRegisteredAt: null,
+        accessToken: 'ent-abc',
+        tokenIssuedAt: '2026-04-10T00:00:00.000Z',
+        tokenExpiresAt: '2026-04-10T08:00:00.000Z',
+        connectors: [
+          {
+            service: 'data-gateway',
+            label: 'Data Gateway',
+            transportMode: 'http',
+            status: 'idle',
+            endpoint: 'https://enterprise.local/data-gateway',
+            requestPath: '/gateway/query',
+            queryParamsJson: '{"tenant":"metal"}',
+            authHeaderName: 'X-API-Key',
+            authToken: 'static-token-456',
+            extraHeadersJson: '',
+            lastCheckedAt: null,
+            lastError: null,
+          },
+        ],
+        auditEvents: [],
+      },
+    });
+    queryEnterpriseConnectorMock.mockRejectedValueOnce(new Error('401 Unauthorized'));
+
+    const { handleWorkbenchRoutes } = await import('@electron/api/routes/workbench');
+    parseJsonBodyMock.mockResolvedValueOnce({
+      service: 'data-gateway',
+    });
+
+    await handleWorkbenchRoutes(
+      { method: 'POST' } as IncomingMessage,
+      {} as ServerResponse,
+      new URL('http://127.0.0.1:13210/api/workbench/enterprise-access/test'),
+      {
+        gatewayManager: {
+          getStatus: () => ({ state: 'running', port: 18789 }),
+        },
+      } as never,
+    );
+
+    expect(sendJsonMock).toHaveBeenCalledWith(
+      expect.anything(),
+      502,
+      expect.objectContaining({
+        success: false,
+        error: '401 Unauthorized',
+        result: expect.objectContaining({
+          service: 'data-gateway',
+          transportMode: 'http',
+          reachable: true,
+          authenticated: false,
+          requestUrl: 'https://enterprise.local/gateway/query?tenant=metal',
+          suggestions: [
+            '检查 auth header、静态 token、企业账号权限是否匹配当前 connector。',
+          ],
+          stages: [
+            expect.objectContaining({ key: 'network', status: 'success' }),
+            expect.objectContaining({ key: 'auth', status: 'error' }),
+            expect.objectContaining({ key: 'payload', status: 'warning' }),
+          ],
         }),
       }),
     );

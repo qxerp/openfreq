@@ -29,4 +29,20 @@ test.describe('Research workbench shell', () => {
 
     await expect.poll(async () => await page.evaluate(() => window.location.hash)).toBe('#/workbench');
   });
+
+  test('navigates to the matching route when switching workbench mode in the shell', async ({ page }) => {
+    await expect(page.getByTestId('setup-page')).toBeVisible();
+
+    await page.getByTestId('setup-workspace-persona-lanfeng').click();
+    await page.getByTestId('setup-skip-button').click();
+    await expect(page.getByTestId('main-layout')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Enterprise', exact: true }).click();
+    await expect(page).toHaveURL(/#\/enterprise-access/);
+    await expect(page.getByTestId('research-enterprise-access-page')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Personal', exact: true }).click();
+    await expect(page).toHaveURL(/#\/workbench/);
+    await expect(page.getByTestId('research-workbench-page')).toBeVisible();
+  });
 });

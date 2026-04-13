@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FileSpreadsheet, LoaderCircle, MessageSquareText, Rows3, Rows4, Trash2, Upload } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { hostApiFetch } from '@/lib/host-api';
@@ -57,6 +58,7 @@ function toExcelColumnLabel(columnIndex: number): string {
 }
 
 export function ResearchExcelCompanionPage() {
+  const { t, i18n } = useTranslation('research');
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<ExcelCompanionState>(createEmptyState);
@@ -200,6 +202,11 @@ export function ResearchExcelCompanionPage() {
   };
 
   const preview = state.preview;
+  const displayLocale = (i18n.resolvedLanguage || i18n.language).startsWith('ja')
+    ? 'ja-JP'
+    : (i18n.resolvedLanguage || i18n.language).startsWith('zh')
+      ? 'zh-CN'
+      : 'en-US';
   const previewRowCount = preview?.rows.length ?? 0;
   const normalizedRangeStart = Math.min(Math.max(1, state.rangeStartRow ?? 1), Math.max(previewRowCount, 1));
   const normalizedRangeEnd = Math.min(Math.max(normalizedRangeStart, state.rangeEndRow ?? normalizedRangeStart), Math.max(previewRowCount, 1));
@@ -209,9 +216,9 @@ export function ResearchExcelCompanionPage() {
       <section className="rounded-[32px] border border-white/90 bg-white/88 p-8 shadow-[0_20px_50px_rgba(113,123,178,0.10)] dark:border-slate-800/80 dark:bg-slate-900/85 dark:shadow-[0_20px_50px_rgba(0,0,0,0.28)]">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-[34px] font-semibold tracking-tight text-slate-900 dark:text-slate-50">Excel Companion</h1>
+            <h1 className="text-[34px] font-semibold tracking-tight text-slate-900 dark:text-slate-50">{t('excel.title')}</h1>
             <p className="mt-3 max-w-2xl text-[15px] leading-8 text-slate-600 dark:text-slate-300">
-              Phase 2 改为真实本地闭环：导入 Excel / CSV、在本地解析工作表摘要与样例行，并把结果交给后续分析入口。
+              {t('excel.description')}
             </p>
           </div>
           <div className="rounded-2xl bg-emerald-50 p-3 text-emerald-700 dark:bg-slate-800 dark:text-emerald-300">
@@ -235,29 +242,31 @@ export function ResearchExcelCompanionPage() {
 
         <div className="mt-6 grid gap-4 xl:grid-cols-[1.4fr_0.6fr]">
           <article className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
-            <p className="text-sm text-slate-400 dark:text-slate-500">最近一次导入</p>
+            <p className="text-sm text-slate-400 dark:text-slate-500">{t('excel.cards.latestImport')}</p>
             <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
-              {state.fileName || '尚未选择文件'}
+              {state.fileName || t('excel.status.noFile')}
             </p>
             <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
               {state.importedAt
-                ? `导入时间：${new Date(state.importedAt).toLocaleString('zh-CN')}`
-                : '支持 .xlsx、.xls、.csv，本地解析后只保留预览摘要。'}
+                ? t('excel.labels.importedAt', { time: new Date(state.importedAt).toLocaleString(displayLocale) })
+                : t('excel.status.supportedFiles')}
             </p>
           </article>
           <article className="rounded-[24px] border border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-800/60">
-            <p className="text-sm text-slate-400 dark:text-slate-500">当前状态</p>
+            <p className="text-sm text-slate-400 dark:text-slate-500">{t('excel.cards.currentStatus')}</p>
             <p className="mt-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
               {isImporting
-                ? '正在导入'
+                ? t('excel.actions.importing')
                 : state.status === 'ready'
-                  ? '可预览'
+                  ? t('excel.status.ready')
                   : state.status === 'error'
-                    ? '导入失败'
-                    : '等待导入'}
+                    ? t('excel.status.error')
+                    : t('excel.status.idle')}
             </p>
             <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
-              {state.errorMessage || (preview ? `当前预览：${preview.sheetName} / ${preview.totalRows} 行` : '导入后可查看工作表、列与样例数据。')}
+              {state.errorMessage || (preview
+                ? t('excel.labels.currentPreview', { sheet: preview.sheetName, rows: preview.totalRows })
+                : t('excel.status.previewHint'))}
             </p>
           </article>
         </div>
@@ -271,7 +280,7 @@ export function ResearchExcelCompanionPage() {
             onClick={() => fileInputRef.current?.click()}
           >
             {isImporting ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-            {isImporting ? '导入中…' : '选择本地 Excel'}
+            {isImporting ? t('excel.actions.importing') : t('excel.actions.chooseFile')}
           </Button>
           <Button
             type="button"
@@ -289,7 +298,7 @@ export function ResearchExcelCompanionPage() {
             }}
           >
             <Rows3 className="mr-2 h-4 w-4" />
-            标记到工作台
+              {t('excel.actions.markWorkbench')}
           </Button>
           <Button
             type="button"
@@ -309,7 +318,7 @@ export function ResearchExcelCompanionPage() {
             }}
           >
             <MessageSquareText className="mr-2 h-4 w-4" />
-            发起后续分析
+              {t('excel.actions.startAnalysis')}
           </Button>
           <Button
             type="button"
@@ -319,7 +328,7 @@ export function ResearchExcelCompanionPage() {
             onClick={() => void clearSession()}
           >
             <Trash2 className="mr-2 h-4 w-4" />
-            清空导入
+              {t('excel.actions.clearImport')}
           </Button>
         </div>
 

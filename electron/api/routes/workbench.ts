@@ -17,6 +17,147 @@ import {
   createEnterpriseAuditEvent,
   queryEnterpriseConnector,
 } from '../../utils/enterprise-connector';
+import { resolveEnterpriseConnectorRequestUrl } from '../../utils/enterprise-transport';
+
+function inferEnterpriseAuthStatus(errorMessage: string): boolean | null {
+  const normalized = errorMessage.toLowerCase();
+  if (
+    normalized.includes('401')
+    || normalized.includes('403')
+    || normalized.includes('unauthorized')
+    || normalized.includes('forbidden')
+  ) {
+    return false;
+  }
+
+  return null;
+}
+
+function inferEnterpriseReachability(errorMessage: string): boolean {
+  const normalized = errorMessage.toLowerCase();
+  if (
+    normalized.includes('401')
+    || normalized.includes('403')
+    || normalized.includes('unauthorized')
+    || normalized.includes('forbidden')
+  ) {
+    return true;
+  }
+
+  return !(
+    normalized.includes('econnrefused')
+    || normalized.includes('enotfound')
+    || normalized.includes('etimedout')
+    || normalized.includes('fetch failed')
+  );
+}
+
+function buildEnterpriseTestSuggestions(
+  connector: AppSettings['enterpriseAccess']['connectors'][number],
+  errorMessage?: string,
+): string[] {
+  const suggestions: string[] = [];
+  const normalizedError = (errorMessage ?? '').toLowerCase();
+
+  if (connector.transportMode === 'http' && connector.endpoint.trim().length === 0) {
+    suggestions.push('填写可访问的 HTTP endpoint，再重新测试连接。');
+  }
+  if (connector.transportMode === 'http' && connector.authHeaderName.trim().length > 0 && !connector.authToken?.trim()) {
+    suggestions.push(`当前已配置鉴权头 ${connector.authHeaderName}，但静态 token 为空。`);
+  }
+  if (connector.queryParamsJson.trim().length > 0) {
+    try {
+      JSON.parse(connector.queryParamsJson);
+    } catch {
+      suggestions.push('修正 Query params JSON 格式，必须是合法 JSON 对象。');
+    }
+  }
+  if (connector.extraHeadersJson.trim().length > 0) {
+    try {
+      JSON.parse(connector.extraHeadersJson);
+    } catch {
+      suggestions.push('修正 Extra headers JSON 格式，必须是合法 JSON 对象。');
+    }
+  }
+  if (
+    normalizedError.includes('401')
+    || normalizedError.includes('403')
+    || normalizedError.includes('unauthorized')
+    || normalizedError.includes('forbidden')
+  ) {
+    suggestions.push('检查 auth header、静态 token、企业账号权限是否匹配当前 connector。');
+  }
+  if (
+    normalizedError.includes('econnrefused')
+    || normalizedError.includes('enotfound')
+    || normalizedError.includes('etimedout')
+    || normalizedError.includes('fetch failed')
+  ) {
+    suggestions.push('检查 endpoint、request path、代理配置和企业网络连通性。');
+  }
+  if (connector.requestPath.trim().length > 0 && !connector.requestPath.trim().startsWith('/')) {
+    suggestions.push('建议 request path 以 / 开头，避免和基础 endpoint 拼接后路径不符合预期。');
+  }
+
+  if (!suggestions.length) {
+    suggestions.push('当前配置未发现明显静态问题，可继续用预览返回数据验证业务 payload。');
+  }
+
+  return suggestions;
+}
+
+function buildEnterpriseTestStages(args: {
+  connector: AppSettings['enterpriseAccess']['connectors'][number];
+  requestUrl: string | null;
+  reachable: boolean;
+  authenticated: boolean | null;
+  errorMessage?: string;
+}): Array<{
+  key: 'network' | 'auth' | 'payload';
+  label: string;
+  status: 'success' | 'error' | 'warning';
+  detail: string;
+}> {
+  const { connector, requestUrl, reachable, authenticated, errorMessage } = args;
+  const normalizedError = (errorMessage ?? '').toLowerCase();
+
+  const networkStage = {
+    key: 'network' as const,
+    label: '基础连通',
+    status: reachable ? 'success' as const : 'error' as const,
+    detail: reachable
+      ? (connector.transportMode === 'http'
+          ? `已成功访问 ${requestUrl ?? connector.endpoint}`
+          : 'Mock transport 无需网络访问')
+      : '未能建立到目标 endpoint 的稳定连接',
+  };
+
+  const authStage = {
+    key: 'auth' as const,
+    label: '鉴权校验',
+    status: authenticated === false ? 'error' as const : authenticated === true ? 'success' as const : 'warning' as const,
+    detail: authenticated === false
+      ? '服务端返回了鉴权失败信号，请检查 token、header 和账号权限'
+      : authenticated === true
+        ? '当前鉴权配置已通过'
+        : connector.transportMode === 'mock'
+          ? 'Mock transport 不执行真实鉴权'
+          : '暂未拿到明确的鉴权结论，可结合错误详情继续排查',
+  };
+
+  const payloadStage = {
+    key: 'payload' as const,
+    label: '业务 Payload',
+    status: errorMessage
+      ? (normalizedError.includes('json') || normalizedError.includes('payload') ? 'error' as const : 'warning' as const)
+      : 'success' as const,
+    detail: errorMessage
+      ? '连接已建立，但业务响应或返回结构仍需进一步确认'
+      : '已拿到可用响应，可继续用预览返回数据验证业务字段',
+  };
+
+  return [networkStage, authStage, payloadStage];
+}
 
 async function readDeviceId(): Promise<string> {
   const identityPath = path.join(app.getPath('userData'), 'clawx-device-identity.json');
@@ -320,7 +461,12 @@ export async function handleWorkbenchRoutes(
       service?: AppSettings['enterpriseAccess']['connectors'][number]['service'];
       connect?: boolean;
       endpoint?: string;
+      requestPath?: string;
+      queryParamsJson?: string;
       transportMode?: AppSettings['enterpriseAccess']['connectors'][number]['transportMode'];
+      authHeaderName?: string;
+      authToken?: string | null;
+      extraHeadersJson?: string;
     }>(req);
     const settings = await getAllSettings();
     const service = body.service;
@@ -339,6 +485,21 @@ export async function handleWorkbenchRoutes(
             endpoint: typeof body.endpoint === 'string' && body.endpoint.trim().length > 0
               ? body.endpoint.trim()
               : connector.endpoint,
+            requestPath: typeof body.requestPath === 'string'
+              ? body.requestPath.trim()
+              : connector.requestPath,
+            queryParamsJson: typeof body.queryParamsJson === 'string'
+              ? body.queryParamsJson
+              : connector.queryParamsJson,
+            authHeaderName: typeof body.authHeaderName === 'string' && body.authHeaderName.trim().length > 0
+              ? body.authHeaderName.trim()
+              : connector.authHeaderName,
+            authToken: typeof body.authToken === 'string'
+              ? (body.authToken.trim().length > 0 ? body.authToken.trim() : null)
+              : connector.authToken,
+            extraHeadersJson: typeof body.extraHeadersJson === 'string'
+              ? body.extraHeadersJson
+              : connector.extraHeadersJson,
             lastCheckedAt: now,
             lastError: null,
           }
@@ -378,10 +539,186 @@ export async function handleWorkbenchRoutes(
       return true;
     }
 
-    sendJson(res, 200, {
-      success: true,
-      result: await queryEnterpriseConnector(settings, service),
-    });
+    try {
+      const result = await queryEnterpriseConnector(settings, service);
+      const checkedAt = new Date().toISOString();
+      const nextConnectors = settings.enterpriseAccess.connectors.map((item) => (
+        item.service === service
+          ? {
+              ...item,
+              status: 'connected' as const,
+              lastCheckedAt: checkedAt,
+              lastError: null,
+            }
+          : item
+      ));
+      const nextEvent = createEnterpriseAuditEvent(
+        settings,
+        'connector-query-success',
+        service,
+        `Fetched ${connector.label} response via ${connector.transportMode} transport`,
+      );
+      const nextState = {
+        ...settings.enterpriseAccess,
+        connectors: nextConnectors,
+        auditEvents: [nextEvent, ...settings.enterpriseAccess.auditEvents].slice(0, 20),
+      };
+      await setSetting('enterpriseAccess', nextState);
+      sendJson(res, 200, {
+        success: true,
+        result,
+        state: nextState,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'enterprise connector query failed';
+      const checkedAt = new Date().toISOString();
+      const nextConnectors = settings.enterpriseAccess.connectors.map((item) => (
+        item.service === service
+          ? {
+              ...item,
+              status: 'error' as const,
+              lastCheckedAt: checkedAt,
+              lastError: message,
+            }
+          : item
+      ));
+      const nextEvent = createEnterpriseAuditEvent(
+        settings,
+        'connector-query-error',
+        service,
+        `Failed to fetch ${connector.label} response: ${message}`,
+      );
+      const nextState = {
+        ...settings.enterpriseAccess,
+        connectors: nextConnectors,
+        auditEvents: [nextEvent, ...settings.enterpriseAccess.auditEvents].slice(0, 20),
+      };
+      await setSetting('enterpriseAccess', nextState);
+      sendJson(res, 502, {
+        success: false,
+        error: message,
+        state: nextState,
+      });
+    }
+    return true;
+  }
+
+  if (url.pathname === '/api/workbench/enterprise-access/test' && req.method === 'POST') {
+    const body = await parseJsonBody<{ service?: AppSettings['enterpriseAccess']['connectors'][number]['service'] }>(req);
+    const settings = await getAllSettings();
+    const service = body.service;
+    if (!service) {
+      sendJson(res, 400, { success: false, error: 'service is required' });
+      return true;
+    }
+
+    const connector = settings.enterpriseAccess.connectors.find((item) => item.service === service);
+    if (!connector) {
+      sendJson(res, 404, { success: false, error: 'connector not found' });
+      return true;
+    }
+
+    const checkedAt = new Date().toISOString();
+    const requestUrl = connector.transportMode === 'http'
+      ? resolveEnterpriseConnectorRequestUrl(connector)
+      : null;
+
+    try {
+      await queryEnterpriseConnector(settings, service);
+      const nextConnectors = settings.enterpriseAccess.connectors.map((item) => (
+        item.service === service
+          ? {
+              ...item,
+              lastCheckedAt: checkedAt,
+              lastError: null,
+            }
+          : item
+      ));
+      const detail = connector.transportMode === 'http'
+        ? `Connection test passed for ${connector.label} via ${requestUrl}`
+        : `Connection test passed for ${connector.label} in mock mode`;
+      const nextEvent = createEnterpriseAuditEvent(
+        settings,
+        'connector-test-success',
+        service,
+        detail,
+      );
+      const nextState = {
+        ...settings.enterpriseAccess,
+        connectors: nextConnectors,
+        auditEvents: [nextEvent, ...settings.enterpriseAccess.auditEvents].slice(0, 20),
+      };
+      await setSetting('enterpriseAccess', nextState);
+      sendJson(res, 200, {
+        success: true,
+        state: nextState,
+        result: {
+          service,
+          transportMode: connector.transportMode,
+          requestUrl,
+          reachable: true,
+          authenticated: connector.transportMode === 'http' ? true : settings.enterpriseAccess.loggedIn,
+          checkedAt,
+          detail,
+          suggestions: buildEnterpriseTestSuggestions(connector),
+          stages: buildEnterpriseTestStages({
+            connector,
+            requestUrl,
+            reachable: true,
+            authenticated: connector.transportMode === 'http' ? true : settings.enterpriseAccess.loggedIn,
+          }),
+        },
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'enterprise connector test failed';
+      const nextConnectors = settings.enterpriseAccess.connectors.map((item) => (
+        item.service === service
+          ? {
+              ...item,
+              status: 'error' as const,
+              lastCheckedAt: checkedAt,
+              lastError: message,
+            }
+          : item
+      ));
+      const detail = connector.transportMode === 'http'
+        ? `Connection test failed for ${connector.label} via ${requestUrl}: ${message}`
+        : `Connection test failed for ${connector.label}: ${message}`;
+      const nextEvent = createEnterpriseAuditEvent(
+        settings,
+        'connector-test-error',
+        service,
+        detail,
+      );
+      const nextState = {
+        ...settings.enterpriseAccess,
+        connectors: nextConnectors,
+        auditEvents: [nextEvent, ...settings.enterpriseAccess.auditEvents].slice(0, 20),
+      };
+      await setSetting('enterpriseAccess', nextState);
+      sendJson(res, 502, {
+        success: false,
+        error: message,
+        state: nextState,
+        result: {
+          service,
+          transportMode: connector.transportMode,
+          requestUrl,
+          reachable: inferEnterpriseReachability(message),
+          authenticated: inferEnterpriseAuthStatus(message),
+          checkedAt,
+          detail,
+          suggestions: buildEnterpriseTestSuggestions(connector, message),
+          stages: buildEnterpriseTestStages({
+            connector,
+            requestUrl,
+            reachable: inferEnterpriseReachability(message),
+            authenticated: inferEnterpriseAuthStatus(message),
+            errorMessage: message,
+          }),
+        },
+      });
+    }
     return true;
   }
 
