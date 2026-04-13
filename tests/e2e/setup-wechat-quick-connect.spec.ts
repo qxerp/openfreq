@@ -9,7 +9,6 @@ test.describe('FreqClaw setup WeChat quick connect', () => {
     await page.getByTestId('setup-wechat-quick-connect-button').click();
 
     await expect(page.getByText(/Configure WeChat|配置 WeChat/)).toBeVisible();
-    await expect(page.getByRole('button', { name: /Generate QR Code|生成二维�? })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Generate QR Code|生成二维码/ })).toBeVisible();
   });
 });
-

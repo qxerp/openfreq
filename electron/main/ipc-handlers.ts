@@ -1241,6 +1241,7 @@ function registerGatewayHandlers(
     deliver?: boolean;
     idempotencyKey: string;
     media?: Array<{ filePath: string; mimeType: string; fileName: string }>;
+    metadata?: Record<string, unknown>;
   }) => {
     try {
       let message = params.message;
@@ -1293,6 +1294,7 @@ function registerGatewayHandlers(
         message,
         deliver: params.deliver ?? false,
         idempotencyKey: params.idempotencyKey,
+        ...(params.metadata ? { metadata: params.metadata } : {}),
       };
 
       if (imageAttachments.length > 0) {

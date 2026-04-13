@@ -85,6 +85,7 @@ export async function handleGatewayRoutes(
         deliver?: boolean;
         idempotencyKey: string;
         media?: Array<{ filePath: string; mimeType: string; fileName: string }>;
+        metadata?: Record<string, unknown>;
       }>(req);
       const VISION_MIME_TYPES = new Set([
         'image/png', 'image/jpeg', 'image/bmp', 'image/webp',
@@ -114,6 +115,7 @@ export async function handleGatewayRoutes(
         message,
         deliver: body.deliver ?? false,
         idempotencyKey: body.idempotencyKey,
+        ...(body.metadata ? { metadata: body.metadata } : {}),
       };
       if (imageAttachments.length > 0) {
         rpcParams.attachments = imageAttachments;

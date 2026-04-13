@@ -36,7 +36,6 @@ import type { Skill } from '@/types/skill';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useSettingsStore } from '@/stores/settings';
-import { isResearchWorkspacePersona } from '@/lib/workspace-persona';
 import { useNavigate } from 'react-router-dom';
 
 
@@ -425,7 +424,7 @@ export function Skills() {
   } = useSkillsStore();
   const { t } = useTranslation('skills');
   const language = useSettingsStore((state) => state.language);
-  const workspacePersona = useSettingsStore((state) => state.workspacePersona);
+  const workbenchMode = useSettingsStore((state) => state.workbenchMode);
   const gatewayStatus = useGatewayStore((state) => state.status);
   const [searchQuery, setSearchQuery] = useState('');
   const [installQuery, setInstallQuery] = useState('');
@@ -435,7 +434,7 @@ export function Skills() {
   const [skillBundles, setSkillBundles] = useState<SkillBundleManifest[]>([]);
 
   const isGatewayRunning = gatewayStatus.state === 'running';
-  const isResearchMode = isResearchWorkspacePersona(workspacePersona);
+  const isResearchMode = workbenchMode === 'personal' || workbenchMode === 'enterprise' || workbenchMode === 'mixed';
   const [showGatewayWarning, setShowGatewayWarning] = useState(false);
 
   useEffect(() => {

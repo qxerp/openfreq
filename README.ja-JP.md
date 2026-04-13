@@ -329,6 +329,7 @@ AI を開発ワークフローに統合できます。エージェントを使�
 # 開発
 pnpm run init             # 依存関係のインストール + uvのダウンロード
 pnpm dev                  # ホットリロードで起動（不足時は同梱スキルを自動準備）
+pnpm run excel-addin:dev  # https://localhost:5175 で Excel タスクペイン Add-in を起動
 
 # コード品質
 pnpm lint                 # ESLintを実行
@@ -344,12 +345,19 @@ pnpm run comms:compare    # リプレイ指標をベースライン閾値と比�
 
 # ビルド＆パッケージ
 pnpm run build:vite       # フロントエンドのみビルド
+pnpm run excel-addin:build # Excel Add-in バンドルをビルド
 pnpm build                # フルプロダクションビルド（パッケージアセット含む）
 pnpm package              # 現在のプラットフォーム向けにパッケージ化（同梱プリインストールスキルを含む）
 pnpm package:mac          # macOS向けにパッケージ化
 pnpm package:win          # Windows向けにパッケージ化
 pnpm package:linux        # Linux向けにパッケージ化
 ```
+
+ローカル Excel ブリッジの確認手順:
+
+- `pnpm dev` でデスクトップ側 runtime と host API を起動する
+- `pnpm run excel-addin:dev` で Excel タスクペイン用アセットを配信する
+- Office で `apps/excel-addin/manifest.xml` を読み込み、Research Workbench 画面の Bridge JSON を Add-in に取り込んでから workbook コンテキストをデスクトップへ送る
 
 ヘッドレス Linux では Electron テストに表示サーバーが必要です。`xvfb-run -a pnpm run test:e2e` を利用してください。
 

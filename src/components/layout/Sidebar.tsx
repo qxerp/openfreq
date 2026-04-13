@@ -30,7 +30,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { hostApiFetch } from '@/lib/host-api';
 import { useTranslation } from 'react-i18next';
 import logoSvg from '@/assets/logo.svg';
-import { getWorkspacePersonaContextSummary, isResearchWorkspacePersona } from '@/lib/workspace-persona';
+import { getWorkbenchModeContextSummary } from '@/lib/workspace-persona';
 
 type SessionBucketKey =
   | 'today'
@@ -116,7 +116,7 @@ function getAgentIdFromSessionKey(sessionKey: string): string {
 export function Sidebar() {
   const sidebarCollapsed = useSettingsStore((state) => state.sidebarCollapsed);
   const setSidebarCollapsed = useSettingsStore((state) => state.setSidebarCollapsed);
-  const workspacePersona = useSettingsStore((state) => state.workspacePersona);
+  const workbenchMode = useSettingsStore((state) => state.workbenchMode);
 
   const sessions = useChatStore((s) => s.sessions);
   const currentSessionKey = useChatStore((s) => s.currentSessionKey);
@@ -173,8 +173,8 @@ export function Sidebar() {
   const { t } = useTranslation(['common', 'chat', 'settings']);
   const [sessionToDelete, setSessionToDelete] = useState<{ key: string; label: string } | null>(null);
   const [nowMs, setNowMs] = useState(INITIAL_NOW_MS);
-  const workspacePersonaSummary = getWorkspacePersonaContextSummary(workspacePersona);
-  const isResearchMode = isResearchWorkspacePersona(workspacePersona);
+  const workbenchModeSummary = getWorkbenchModeContextSummary(workbenchMode);
+  const isResearchMode = true;
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -351,17 +351,19 @@ export function Sidebar() {
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium text-foreground/85">
-                {workspacePersona === 'freq-claw'
-                  ? t('settings:appearance.workspacePersonaFreqClaw', { defaultValue: 'FreqClaw Research' })
-                  : t('settings:appearance.workspacePersonaClawx', { defaultValue: 'Classic' })}
+                {workbenchMode === 'mixed'
+                  ? t('settings:appearance.workbenchModeMixed', { defaultValue: 'Mixed' })
+                  : workbenchMode === 'enterprise'
+                    ? t('settings:appearance.workbenchModeEnterprise', { defaultValue: 'Enterprise' })
+                    : t('settings:appearance.workbenchModePersonal', { defaultValue: 'Personal' })}
               </span>
               <Badge variant="outline" className="border-black/10 bg-white/70 text-[10px] dark:border-white/10 dark:bg-transparent">
-                persona
+                mode
               </Badge>
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">
               <span className="font-medium">Loads:</span>{' '}
-              <span className="font-mono">{workspacePersonaSummary}</span>
+              <span className="font-mono">{workbenchModeSummary}</span>
             </p>
           </div>
         )}
@@ -430,4 +432,3 @@ export function Sidebar() {
     </aside>
   );
 }
-

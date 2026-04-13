@@ -40,11 +40,6 @@ function resolveDefaultWorkflowUrl(): string {
   return 'https://wx.wind.com.cn/agentweb/v1/workflows/run';
 }
 
-function getConfiguredPluginEntry(config: ChannelConfigData): unknown {
-  return config.plugins?.entries?.[LANFENG_FINANCIAL_PLUGIN_ID]
-    ?? config.plugins?.entries?.[LEGACY_WIND_FINANCIAL_PLUGIN_ID];
-}
-
 function normalizeHeaders(raw: unknown): Record<string, string> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const next: Record<string, string> = {};
@@ -138,5 +133,4 @@ export async function saveLanfengFinancialConfig(input: LanfengFinancialConfigIn
     return normalizeLanfengFinancialConfig(baseEntry);
   });
 }
-
 

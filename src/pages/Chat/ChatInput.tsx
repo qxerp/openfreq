@@ -19,6 +19,7 @@ import { useChatStore } from '@/stores/chat';
 import type { AgentSummary } from '@/types/agent';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
+import type { ChatSendOptions } from '@/stores/chat/types';
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -34,7 +35,12 @@ export interface FileAttachment {
 }
 
 interface ChatInputProps {
-  onSend: (text: string, attachments?: FileAttachment[], targetAgentId?: string | null) => void;
+  onSend: (
+    text: string,
+    attachments?: FileAttachment[],
+    targetAgentId?: string | null,
+    options?: ChatSendOptions,
+  ) => void;
   onStop?: () => void;
   disabled?: boolean;
   sending?: boolean;

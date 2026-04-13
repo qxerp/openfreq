@@ -57,6 +57,10 @@ export interface ToolStatus {
   updatedAt: number;
 }
 
+export interface ChatSendOptions {
+  metadata?: Record<string, unknown>;
+}
+
 export interface ChatState {
   // Messages
   messages: RawMessage[];
@@ -104,6 +108,7 @@ export interface ChatState {
       preview: string | null;
     }>,
     targetAgentId?: string | null,
+    options?: ChatSendOptions,
   ) => Promise<void>;
   abortRun: () => Promise<void>;
   handleChatEvent: (event: Record<string, unknown>) => void;

@@ -41,8 +41,7 @@ import { useNavigate } from 'react-router-dom';
 import { SUPPORTED_LANGUAGES } from '@/i18n';
 import { hostApiFetch } from '@/lib/host-api';
 import { cn } from '@/lib/utils';
-import { WindConfigPanel } from '@/components/wind/WindConfigPanel';
-import { getWorkspacePersonaContextSummary, isResearchWorkspacePersona } from '@/lib/workspace-persona';
+import { getWorkbenchModeContextSummary } from '@/lib/workspace-persona';
 type ControlUiInfo = {
   url: string;
   token: string;
@@ -57,8 +56,8 @@ export function Settings() {
     setTheme,
     language,
     setLanguage,
-    workspacePersona,
-    setWorkspacePersona,
+    workbenchMode,
+    setWorkbenchMode,
     launchAtStartup,
     setLaunchAtStartup,
     gatewayAutoStart,
@@ -475,8 +474,8 @@ export function Settings() {
     );
   };
 
-  const workspacePersonaSummary = getWorkspacePersonaContextSummary(workspacePersona);
-  const isResearchMode = isResearchWorkspacePersona(workspacePersona);
+  const workbenchModeSummary = getWorkbenchModeContextSummary(workbenchMode);
+  const isResearchMode = false;
 
   return (
     <div data-testid="settings-page" className="flex flex-col -m-6 dark:bg-background h-[calc(100vh-2.5rem)] overflow-hidden">
@@ -548,32 +547,43 @@ export function Settings() {
                 </div>
               </div>
               <div className="space-y-3" data-testid="settings-workspace-persona-section">
-                <Label className="text-[15px] font-medium text-foreground/80">{t('appearance.workspacePersona', { defaultValue: 'Workspace Persona' })}</Label>
+                <Label className="text-[15px] font-medium text-foreground/80">{t('appearance.workbenchMode', { defaultValue: 'Workbench Mode' })}</Label>
                 <p className="text-[13px] text-muted-foreground mt-1">
-                  {t('appearance.workspacePersonaDesc', { defaultValue: 'Choose which bundled persona files are merged into the OpenClaw workspace bootstrap files.' })}
+                  {t('appearance.workbenchModeDesc', { defaultValue: 'Switch between local-first, enterprise-first, and mixed workbench shells.' })}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button
-                    variant={workspacePersona === 'clawx' ? 'secondary' : 'outline'}
-                    className={cn("rounded-full px-5 h-10 border-black/10 dark:border-white/10", workspacePersona === 'clawx' ? "bg-black/5 dark:bg-white/10 text-foreground" : "bg-transparent text-muted-foreground hover:bg-black/5 dark:hover:bg-white/5")}
+                    variant={workbenchMode === 'personal' ? 'secondary' : 'outline'}
+                    className={cn("rounded-full px-5 h-10 border-black/10 dark:border-white/10", workbenchMode === 'personal' ? "bg-black/5 dark:bg-white/10 text-foreground" : "bg-transparent text-muted-foreground hover:bg-black/5 dark:hover:bg-white/5")}
                     onClick={() => {
-                      setWorkspacePersona('clawx');
-                      navigate('/');
+                      setWorkbenchMode('personal');
+                      navigate('/workbench');
                     }}
                     data-testid="settings-workspace-persona-clawx"
                   >
-                    {t('appearance.workspacePersonaClawx', { defaultValue: 'Classic' })}
+                    {t('appearance.workbenchModePersonal', { defaultValue: 'Personal' })}
                   </Button>
                   <Button
-                    variant={workspacePersona === 'freq-claw' ? 'secondary' : 'outline'}
-                    className={cn("rounded-full px-5 h-10 border-black/10 dark:border-white/10", workspacePersona === 'freq-claw' ? "bg-black/5 dark:bg-white/10 text-foreground" : "bg-transparent text-muted-foreground hover:bg-black/5 dark:hover:bg-white/5")}
+                    variant={workbenchMode === 'enterprise' ? 'secondary' : 'outline'}
+                    className={cn("rounded-full px-5 h-10 border-black/10 dark:border-white/10", workbenchMode === 'enterprise' ? "bg-black/5 dark:bg-white/10 text-foreground" : "bg-transparent text-muted-foreground hover:bg-black/5 dark:hover:bg-white/5")}
                     onClick={() => {
-                      setWorkspacePersona('freq-claw');
-                      navigate('/feature');
+                      setWorkbenchMode('enterprise');
+                      navigate('/enterprise-access');
+                    }}
+                    data-testid="settings-workbench-mode-enterprise"
+                  >
+                    {t('appearance.workbenchModeEnterprise', { defaultValue: 'Enterprise' })}
+                  </Button>
+                  <Button
+                    variant={workbenchMode === 'mixed' ? 'secondary' : 'outline'}
+                    className={cn("rounded-full px-5 h-10 border-black/10 dark:border-white/10", workbenchMode === 'mixed' ? "bg-black/5 dark:bg-white/10 text-foreground" : "bg-transparent text-muted-foreground hover:bg-black/5 dark:hover:bg-white/5")}
+                    onClick={() => {
+                      setWorkbenchMode('mixed');
+                      navigate('/workbench');
                     }}
                     data-testid="settings-workspace-persona-freq-claw"
                   >
-                    {t('appearance.workspacePersonaFreqClaw', { defaultValue: 'FreqClaw Research' })}
+                    {t('appearance.workbenchModeMixed', { defaultValue: 'Mixed' })}
                   </Button>
                 </div>
                 <div
@@ -581,14 +591,16 @@ export function Settings() {
                   className="rounded-2xl border border-black/10 bg-black/5 p-4 text-[13px] text-muted-foreground dark:border-white/10 dark:bg-white/5"
                 >
                   <p className="font-medium text-foreground">
-                    {t('appearance.workspacePersonaActive', { defaultValue: 'Current mode' })}: {' '}
-                    {workspacePersona === 'freq-claw'
-                      ? t('appearance.workspacePersonaFreqClaw', { defaultValue: 'FreqClaw Research' })
-                      : t('appearance.workspacePersonaClawx', { defaultValue: 'Classic' })}
+                    {t('appearance.workbenchModeActive', { defaultValue: 'Current mode' })}: {' '}
+                    {workbenchMode === 'mixed'
+                      ? t('appearance.workbenchModeMixed', { defaultValue: 'Mixed' })
+                      : workbenchMode === 'enterprise'
+                        ? t('appearance.workbenchModeEnterprise', { defaultValue: 'Enterprise' })
+                        : t('appearance.workbenchModePersonal', { defaultValue: 'Personal' })}
                   </p>
                   <p className="mt-1">
-                    {t('appearance.workspacePersonaContextFiles', { defaultValue: 'Loaded context files' })}: {' '}
-                    <span className="font-mono text-foreground/80">{workspacePersonaSummary}</span>
+                    {t('appearance.workbenchModeContextFiles', { defaultValue: 'Loaded context files' })}: {' '}
+                    <span className="font-mono text-foreground/80">{workbenchModeSummary}</span>
                   </p>
                 </div>
               </div>
@@ -732,22 +744,14 @@ export function Settings() {
 
 
           {/* Developer */}
-          {(isResearchMode || devModeUnlocked) && (
+          {devModeUnlocked && (
             <>
               <Separator className="bg-black/5 dark:bg-white/5" />
               <div data-testid="settings-developer-section">
                 <h2 data-testid="settings-developer-title" className="text-3xl font-serif text-foreground mb-6 font-normal tracking-tight" style={{ fontFamily: 'Georgia, Cambria, "Times New Roman", Times, serif' }}>
-                  {isResearchMode ? t('developer.windConfig') : t('developer.title')}
+                  {t('developer.title')}
                 </h2>
                 <div className="space-y-8">
-                  {isResearchMode ? (
-                    <WindConfigPanel
-                      testIdPrefix="settings-wind"
-                      title={t('developer.windConfig')}
-                      description={t('developer.windConfigDesc')}
-                    />
-                  ) : (
-                    <>
                   {/* Gateway Proxy */}
                   <div className="space-y-4" data-testid="settings-proxy-section">
                     <div className="flex items-center justify-between">
@@ -857,12 +861,6 @@ export function Settings() {
                       </div>
                     )}
                   </div>
-
-                  <WindConfigPanel
-                    testIdPrefix="settings-wind"
-                    title={t('developer.windConfig')}
-                    description={t('developer.windConfigDesc')}
-                  />
 
                   <div className="space-y-4 pt-4">
                     <Label className="text-[14px] font-medium text-foreground/80">{t('developer.gatewayToken')}</Label>
@@ -1115,8 +1113,6 @@ export function Settings() {
                       </div>
                     )}
                   </div>
-                    </>
-                  )}
                 </div>
               </div>
             </>
@@ -1209,4 +1205,3 @@ export function Settings() {
 }
 
 export default Settings;
-

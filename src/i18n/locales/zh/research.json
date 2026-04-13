@@ -1,0 +1,248 @@
+{
+  "layout": {
+    "title": "研究工作台",
+    "subtitle": "最小闭环壳",
+    "modeTitle": "工作台模式",
+    "modeDescription": "切换 Personal / Enterprise / Mixed",
+    "modeBadge": "模式",
+    "newChat": "新对话",
+    "nav": {
+      "workbench": "工作台",
+      "excelCompanion": "Excel 助手",
+      "enterpriseAccess": "企业接入",
+      "guide": "指南"
+    }
+  },
+  "mode": {
+    "personal": {
+      "title": "个人模式",
+      "description": "聚焦本地研究资料、个人工作流和即时对话。",
+      "badge": "本地优先"
+    },
+    "enterprise": {
+      "title": "企业模式",
+      "description": "聚焦企业接入、设备可信状态和组织内协作入口。",
+      "badge": "企业就绪"
+    },
+    "mixed": {
+      "title": "混合模式",
+      "description": "同时保留本地研究资料和企业接入能力，适合混合场景。",
+      "badge": "混合场景"
+    }
+  },
+  "workbench": {
+    "eyebrow": "研究工作台",
+    "title": "研究工作台壳",
+    "description": "当前版本保留最小可用闭环：模式切换、本地 runtime 摘要、Excel Companion 本地导入预览，以及企业登录与设备注册占位版。",
+    "cards": {
+      "currentMode": "当前模式",
+      "phaseScope": "本阶段范围",
+      "phaseScopeDescription": "不接正式 Wind / 钢联，不做周报生成，只验证本地壳层、状态和交互骨架。",
+      "localRuntime": "本地 runtime",
+      "gatewayPort": "Gateway 端口：{{port}}",
+      "nextActions": "下一步入口",
+      "recentExcelContext": "最近 Excel 上下文",
+      "previewSummary": "预览摘要",
+      "currentResearchContext": "当前研究上下文",
+      "localMaterials": "本地研究资料",
+      "excelBridge": "Excel Add-in Bridge"
+    },
+    "actions": {
+      "startChat": "开始新对话",
+      "openExcel": "打开 Excel 助手",
+      "openEnterprise": "打开企业接入",
+      "clearContext": "清除上下文",
+      "uploadMaterials": "上传资料",
+      "uploadingMaterials": "上传中…",
+      "refreshList": "刷新列表",
+      "addContext": "加入上下文",
+      "removeContext": "移出上下文",
+      "removing": "删除中…",
+      "remove": "删除",
+      "copyPairingCode": "复制 Pairing Code",
+      "copyBridgeJson": "复制 Bridge JSON"
+    },
+    "status": {
+      "loading": "加载中",
+      "noDataset": "尚未导入本地数据集",
+      "noPreview": "还没有可复用的表格结构预览。导入 Excel 后，最近一次结构摘要会显示在这里。",
+      "noExcelContext": "尚未设置当前 Excel 上下文",
+      "noExcelContextDescription": "从 Excel Companion 标记到工作台后，这里会保留当前数据上下文。",
+      "noMaterials": "还没有本地研究资料。后续可以把 Learning Materials 接进这里作为当前研究上下文的一部分。"
+    },
+    "labels": {
+      "importedAt": "最近导入时间：{{time}}",
+      "lastAction": "最近动作：{{action}}",
+      "previewRowsCols": "{{rows}} 行 / {{cols}} 列，当前展示前 {{previewRows}} 行。",
+      "rowsCols": "{{rows}} 行 / {{cols}} 列",
+      "source": "来源：{{source}}",
+      "selectionKind": "选择类型：{{kind}}",
+      "lastHandoff": "最近交接：{{time}}",
+      "pairingPreferred": "Pairing Code 优先",
+      "pairingDescription": "现在主路径是把 Pairing Code 贴到 Excel Add-in，再让 Add-in 自动探测本机 Desktop runtime。Bridge Token 和 JSON 导入只作为高级兜底。",
+      "pairingHint": "在 Excel Add-in 中输入这串 code，先点 Auto Detect Desktop，再读取 workbook 并推送上下文。",
+      "hostApi": "Host API",
+      "advancedConfig": "高级配置",
+      "advancedDescription": "仅在自动探测不可用时使用。可以手动复制 Bridge JSON 或直接使用长期 bridge token。",
+      "bridgeToken": "Bridge Token"
+    },
+    "excelActions": {
+      "import": "最近动作：已导入预览",
+      "clear": "最近动作：已清空导入",
+      "handoff-workbench": "最近动作：已标记到工作台",
+      "handoff-chat": "最近动作：已发起后续分析"
+    },
+    "sourceType": {
+      "excelAddin": "Excel Add-in",
+      "desktopFile": "Desktop 文件导入"
+    }
+  },
+  "excel": {
+    "title": "Excel 助手",
+    "description": "Phase 2 改为真实本地闭环：导入 Excel / CSV、在本地解析工作表摘要与样例行，并把结果交给后续分析入口。",
+    "cards": {
+      "latestImport": "最近一次导入",
+      "currentStatus": "当前状态",
+      "analysisScope": "分析范围",
+      "worksheetSummary": "工作表摘要",
+      "samplePreview": "样例预览"
+    },
+    "actions": {
+      "chooseFile": "选择本地 Excel",
+      "importing": "导入中…",
+      "markWorkbench": "标记到工作台",
+      "startAnalysis": "发起后续分析",
+      "clearImport": "清空导入",
+      "wholeWorksheet": "整张工作表",
+      "previewRange": "预览区间",
+      "selected": "已选中",
+      "viewPreview": "查看预览"
+    },
+    "status": {
+      "noFile": "尚未选择文件",
+      "supportedFiles": "支持 .xlsx、.xls、.csv，本地解析后只保留预览摘要。",
+      "ready": "可预览",
+      "error": "导入失败",
+      "idle": "等待导入",
+      "previewHint": "导入后可查看工作表、列与样例数据。"
+    },
+    "labels": {
+      "importedAt": "导入时间：{{time}}",
+      "currentPreview": "当前预览：{{sheet}} / {{rows}} 行",
+      "scopeDescription": "可以分析整张工作表，或只把当前预览中的指定行区间作为分析范围交给工作台和 Chat。",
+      "rangeDescription": "当前会把第 {{start}} 到 {{end}} 行的预览数据作为分析范围。",
+      "worksheetDescription": "当前会把整张工作表的摘要信息作为分析范围。",
+      "worksheetCount": "{{rows}} 行 / {{cols}} 列",
+      "previewCount": "{{sheet}} / {{rows}} 行 / {{cols}} 列",
+      "tableHint": "选择本地文件后，这里会展示列名和样例数据，用于确认结构是否正确。"
+    }
+  },
+  "enterprise": {
+    "title": "企业接入",
+    "description": "这里只做本地假闭环：记录组织和账号输入，模拟登录/退出，以及基于本机 device ID 的注册状态切换。",
+    "cards": {
+      "session": "企业登录占位",
+      "backendHealth": "后端健康状态",
+      "device": "设备注册占位",
+      "connectorSkeleton": "企业连接器骨架",
+      "auditAndPreview": "审计事件与返回预览",
+      "reportGeneration": "报告生成",
+      "recentReports": "最近报告"
+    },
+    "actions": {
+      "login": "登录",
+      "logout": "退出",
+      "refreshToken": "刷新 Token",
+      "registerDevice": "注册设备",
+      "unregisterDevice": "撤销注册",
+      "connect": "连接",
+      "disconnect": "断开",
+      "saveConfig": "保存配置",
+      "applyPreset": "应用推荐模板",
+      "applyAndTest": "应用并测试",
+      "testConnection": "测试连接",
+      "previewData": "预览返回数据",
+      "generateReport": "生成报告",
+      "refreshReports": "刷新报告",
+      "refreshHealth": "刷新健康状态",
+      "mock": "Mock",
+      "http": "HTTP"
+    },
+    "labels": {
+      "organizationPlaceholder": "企业域 / Organization",
+      "accountPlaceholder": "账号 / Account",
+      "backendBaseUrl": "后端地址：{{url}}",
+      "currentStatus": "当前状态：{{status}}",
+      "loggedIn": "已登录 {{account}}",
+      "loggedOut": "未登录",
+      "token": "Token：{{token}}",
+      "expiresAt": "过期时间：{{time}}",
+      "deviceId": "本机 Device ID",
+      "healthCheckedAt": "后端检查时间：{{time}}",
+      "reportContextHint": "当前上下文：{{context}}",
+      "reportPrerequisite": "报告生成要求已登录企业服务并完成可信设备注册。当前工作台上下文会一并带入生成请求。",
+      "deviceRegistered": "设备已标记为注册",
+      "deviceUnregistered": "设备未注册",
+      "connectorStatus": "状态：{{status}} · 传输：{{transport}}{{checkedAt}}",
+      "checkedAt": " · 最近检查 {{time}}",
+      "lastError": "最近错误：{{error}}",
+      "transportHelp": "HTTP 模式下可以单独覆盖请求路径、Query 参数、静态 token 和附加请求头，便于对接企业内部网关。",
+      "querySyncHint": "最近成功查询会同步写回 connector 状态；如果 HTTP 端报错，错误详情也会显示在左侧卡片里。",
+      "emptyPreview": "连接任一 Enterprise Connector 后点击“预览返回数据”，这里会显示最近一次查询结果摘要和 payload 预览。",
+      "emptyAudit": "当前还没有企业审计事件。登录、设备注册、Token 刷新和 Connector 切换后会把事件写到这里。"
+    },
+    "fields": {
+      "tokenMissing": "未签发",
+      "timeMissing": "未设置",
+      "requestUrl": "请求地址",
+      "reachable": "可达性",
+      "authenticated": "鉴权状态",
+      "suggestions": "建议",
+      "queryFields": "Payload 字段",
+      "organization": "组织",
+      "datasetCount": "数据集数量",
+      "freshness": "更新节奏",
+      "templateCount": "模板数量",
+      "scope": "适用范围",
+      "latestVersion": "最高版本",
+      "reportCount": "报告数量",
+      "template": "模板",
+      "reportTitle": "报告标题",
+      "ready": "就绪",
+      "draft": "草稿",
+      "httpResponse": "HTTP 响应",
+      "mockResponse": "Mock 响应",
+      "mockTransport": "Mock transport",
+      "unknown": "未知",
+      "yes": "是",
+      "no": "否",
+      "unreachable": "不可达"
+    },
+    "placeholders": {
+      "backendBaseUrl": "独立后端地址，例如 http://127.0.0.1:8787",
+      "connectorEndpoint": "连接器地址",
+      "requestPath": "请求路径覆盖，例如 /gateway/query",
+      "queryParams": "Query 参数 JSON，例如 {\"tenant\":\"metal\",\"workspace\":\"macro\"}",
+      "authHeader": "鉴权 Header 名称",
+      "authToken": "静态 Token / API Key",
+      "extraHeaders": "附加 Header JSON，例如 {\"X-Workspace\":\"macro-desk\"}",
+      "reportTitle": "可选报告标题",
+      "distributionChannel": "分发渠道，例如 enterprise-im",
+      "distributionTarget": "分发目标，例如 research-desk"
+    }
+  },
+  "guide": {
+    "title": "指南",
+    "description": "研究工作台壳的当前范围说明与排障入口。",
+    "cards": {
+      "includedTitle": "当前阶段包含什么",
+      "includedBody": "研究工作台导航壳、Personal / Enterprise / Mixed 模式切换、本地 runtime 适配层、Excel Companion 占位版、企业登录与设备注册占位版。",
+      "excludedTitle": "当前阶段不包含什么",
+      "excludedBody": "不接正式 Wind / 钢联，不做周报生成，不接真实企业 SSO，也不做正式权限体系。",
+      "troubleshootingTitle": "遇到问题先看哪里",
+      "troubleshootingBody": "优先确认 Gateway 是否在线，再检查设置页里的模型配置、本地 runtime 状态，以及是否切到了正确的工作台模式。",
+      "placeholderTitle": "为什么还保留占位页",
+      "placeholderBody": "这一阶段目标是先验证壳层与状态流，不提前接正式外部系统，避免把产品决策和底层接入耦在一起。"
+    }
+  }
+}

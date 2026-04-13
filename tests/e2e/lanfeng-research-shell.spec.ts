@@ -1,33 +1,49 @@
 import { expect, test } from './fixtures/electron';
 
-test.describe('FreqClaw research shell', () => {
-  test('shows the dedicated research workbench and keeps settings available from 我的', async ({ page }) => {
+test.describe('Research workbench shell', () => {
+  test('shows the new four-entry shell and keeps settings available separately', async ({ page, launchResearchServer }) => {
+    await launchResearchServer();
     await expect(page.getByTestId('setup-page')).toBeVisible();
 
     await page.getByTestId('setup-workspace-persona-lanfeng').click();
     await page.getByTestId('setup-skip-button').click();
     await expect(page.getByTestId('main-layout')).toBeVisible();
 
-    const sidebar = page.getByRole('complementary');
-    await expect(sidebar.getByText('myclaw')).toBeVisible();
-    await expect(sidebar.getByRole('link', { name: '特性' })).toBeVisible();
-    await expect(sidebar.getByRole('link', { name: '技能' })).toBeVisible();
-    await expect(sidebar.getByRole('link', { name: '任务' })).toBeVisible();
-    await expect(sidebar.getByRole('link', { name: '连接' })).toBeVisible();
+    await expect(page.getByTestId('research-nav-workbench')).toBeVisible();
+    await expect(page.getByTestId('workbench-backend-health-card')).toBeVisible();
+    await page.getByTestId('workbench-backend-health-refresh').click();
+    await expect(page.getByTestId('workbench-backend-health-card')).toBeVisible();
+    await expect(page.getByTestId('research-nav-excel-companion')).toBeVisible();
+    await expect(page.getByTestId('research-nav-enterprise-access')).toBeVisible();
+    await expect(page.getByTestId('research-nav-guide')).toBeVisible();
 
-    await sidebar.getByRole('link', { name: '我的' }).click();
-    await expect(page.getByTestId('research-profile-page')).toBeVisible();
+    await page.getByTestId('sidebar-nav-settings').click();
     await expect(page.getByTestId('settings-page')).toBeVisible();
     await expect(page.getByTestId('settings-workspace-persona-section')).toBeVisible();
 
-    await sidebar.getByRole('link', { name: '养虾指南' }).click();
+    await page.goto(page.url().replace(/\/[^/]*$/, '/guide'));
     await expect(page.getByTestId('research-guide-page')).toBeVisible();
-    await expect(page.getByText('参考 WinClaw 本地帮助中心整理的使用、接入与排障入口。')).toBeVisible();
 
     await page.evaluate(() => {
       window.location.hash = '#/models';
     });
 
-    await expect.poll(async () => await page.evaluate(() => window.location.hash)).toBe('#/feature');
+    await expect.poll(async () => await page.evaluate(() => window.location.hash)).toBe('#/workbench');
+  });
+
+  test('navigates to the matching route when switching workbench mode in the shell', async ({ page }) => {
+    await expect(page.getByTestId('setup-page')).toBeVisible();
+
+    await page.getByTestId('setup-workspace-persona-lanfeng').click();
+    await page.getByTestId('setup-skip-button').click();
+    await expect(page.getByTestId('main-layout')).toBeVisible();
+
+    await page.locator('a[href$="#/enterprise-access"]').first().click();
+    await expect(page).toHaveURL(/#\/enterprise-access/);
+    await expect(page.getByTestId('research-enterprise-access-page')).toBeVisible();
+
+    await page.locator('a[href$="#/workbench"]').first().click();
+    await expect(page).toHaveURL(/#\/workbench/);
+    await expect(page.getByTestId('research-workbench-page')).toBeVisible();
   });
 });

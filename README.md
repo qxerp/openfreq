@@ -333,6 +333,7 @@ Chain multiple skills together to create sophisticated automation pipelines. Pro
 # Development
 pnpm run init             # Install dependencies + download uv
 pnpm dev                  # Start with hot reload (auto-prepares bundled skills if missing)
+pnpm run excel-addin:dev  # Start the Excel task pane add-in on https://localhost:5175
 
 # Quality
 pnpm lint                 # Run ESLint
@@ -348,12 +349,19 @@ pnpm run comms:compare    # Compare replay metrics against baseline thresholds
 
 # Build & Package
 pnpm run build:vite       # Build frontend only
+pnpm run excel-addin:build # Build the Excel add-in bundle
 pnpm build                # Full production build (with packaging assets)
 pnpm package              # Package for current platform (includes bundled preinstalled skills)
 pnpm package:mac          # Package for macOS
 pnpm package:win          # Package for Windows
 pnpm package:linux        # Package for Linux
 ```
+
+For the local Excel bridge workflow:
+
+- run `pnpm dev` to start the desktop runtime and host API
+- run `pnpm run excel-addin:dev` to serve the Excel task pane assets
+- open `apps/excel-addin/manifest.xml` in Office, then import the bridge JSON from the Research Workbench page before pushing workbook context back to desktop
 
 On headless Linux, run Electron tests under a display server such as `xvfb-run -a pnpm run test:e2e`.
 

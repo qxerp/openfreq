@@ -5,7 +5,7 @@
  * are in the toolbar; messages render with markdown + streaming.
  */
 import { useEffect, useState } from 'react';
-import { AlertCircle, Loader2, Sparkles } from 'lucide-react';
+import { AlertCircle, Loader2, Sparkles, Table2, X } from 'lucide-react';
 import { useChatStore, type RawMessage } from '@/stores/chat';
 import { useGatewayStore } from '@/stores/gateway';
 import { useAgentsStore } from '@/stores/agents';
@@ -18,9 +18,16 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { useStickToBottomInstant } from '@/hooks/use-stick-to-bottom-instant';
 import { useMinLoading } from '@/hooks/use-min-loading';
+import { hostApiFetch } from '@/lib/host-api';
+import type { ChatSendOptions } from '@/stores/chat/types';
+import type { ExcelChatContext, WorkbenchRuntimePayload } from '@/types/workbench';
+import type { LearningMaterial } from '@/lib/host-api';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 export function Chat() {
   const { t } = useTranslation('chat');
+  const location = useLocation();
+  const navigate = useNavigate();
   const gatewayStatus = useGatewayStore((s) => s.status);
   const isGatewayRunning = gatewayStatus.state === 'running';
 
@@ -41,6 +48,8 @@ export function Chat() {
   const cleanupEmptySession = useChatStore((s) => s.cleanupEmptySession);
 
   const [streamingTimestamp, setStreamingTimestamp] = useState<number>(0);
+  const [excelContext, setExcelContext] = useState<ExcelChatContext | null>(null);
+  const [activeMaterials, setActiveMaterials] = useState<LearningMaterial[]>([]);
   const minLoading = useMinLoading(loading && messages.length > 0);
   const { contentRef, scrollRef } = useStickToBottomInstant(currentSessionKey);
 
@@ -60,6 +69,33 @@ export function Chat() {
   useEffect(() => {
     void fetchAgents();
   }, [fetchAgents]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void hostApiFetch<WorkbenchRuntimePayload>('/api/workbench/runtime')
+      .then((runtime) => {
+        if (cancelled) {
+          return;
+        }
+        const context = runtime.researchContext.activeExcelContext;
+        setActiveMaterials(runtime.researchContext.activeMaterials ?? []);
+        if (!context) {
+          setExcelContext(null);
+        } else {
+          setExcelContext(context);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setExcelContext(null);
+          setActiveMaterials([]);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [location.search]);
 
   // Update timestamp when sending starts
   useEffect(() => {
@@ -89,6 +125,58 @@ export function Chat() {
   const hasAnyStreamContent = hasStreamText || hasStreamThinking || hasStreamTools || hasStreamImages || hasStreamToolStatus;
 
   const isEmpty = messages.length === 0 && !sending;
+  const shouldInjectExcelMetadata = !!excelContext && !messages.some((message) => message.role === 'user');
+  const shouldInjectMaterialMetadata = activeMaterials.length > 0 && !messages.some((message) => message.role === 'user');
+
+  const handleSend = (
+    text: string,
+    attachments?: Array<{
+      fileName: string;
+      mimeType: string;
+      fileSize: number;
+      stagedPath: string;
+      preview: string | null;
+    }>,
+    targetAgentId?: string | null,
+    options?: ChatSendOptions,
+  ) => {
+    const nextMetadata: Record<string, unknown> = {
+      ...(options?.metadata ?? {}),
+    };
+    if (shouldInjectExcelMetadata) {
+      nextMetadata.excelCompanion = excelContext;
+    }
+    if (shouldInjectMaterialMetadata) {
+      nextMetadata.learningMaterials = activeMaterials.map((material) => ({
+        id: material.id,
+        name: material.name,
+        size: material.size,
+        localPath: material.localPath,
+        addedAt: material.addedAt,
+      }));
+    }
+
+    const mergedOptions: ChatSendOptions | undefined = Object.keys(nextMetadata).length > 0
+      ? {
+          ...options,
+          metadata: nextMetadata,
+        }
+      : options;
+    void sendMessage(text, attachments, targetAgentId, mergedOptions);
+  };
+
+  const dismissExcelContext = () => {
+    const params = new URLSearchParams(location.search);
+    params.delete('excel');
+    navigate(
+      {
+        pathname: location.pathname,
+        search: params.toString() ? `?${params.toString()}` : '',
+      },
+      { replace: true },
+    );
+    setExcelContext(null);
+  };
 
   return (
     <div className={cn("relative flex flex-col -m-6 transition-colors duration-500 dark:bg-background")} style={{ height: 'calc(100vh - 2.5rem)' }}>
@@ -96,6 +184,63 @@ export function Chat() {
       <div className="flex shrink-0 items-center justify-end px-4 py-2">
         <ChatToolbar />
       </div>
+
+      {excelContext ? (
+        <div className="px-4 pb-2">
+          <div
+            data-testid="chat-excel-context-banner"
+            className="mx-auto flex max-w-4xl items-start justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-4 py-3 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-100"
+          >
+            <div className="flex items-start gap-3">
+              <div className="rounded-full bg-white/70 p-2 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200">
+                <Table2 className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold">当前 Excel 上下文</p>
+                <p className="mt-1 text-sm leading-6">
+                  {excelContext.fileName || excelContext.workbookName} / {excelContext.sheetName} / {excelContext.totalRows} 行 / {excelContext.totalColumns} 列
+                </p>
+                <p className="mt-1 text-xs text-emerald-700/80 dark:text-emerald-200/80">
+                  来源：{excelContext.source === 'excel-addin' ? 'Excel Add-in' : 'Desktop 文件导入'}
+                  {excelContext.selection?.kind ? ` · 选择类型：${excelContext.selection.kind}` : ''}
+                </p>
+                <p className="mt-1 text-xs text-emerald-700/80 dark:text-emerald-200/80">
+                  {shouldInjectExcelMetadata
+                    ? '首条消息会附带这份本地 Excel 摘要作为分析上下文。'
+                    : '当前工作台仍保持这份本地 Excel 上下文，可继续围绕它追问。'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={dismissExcelContext}
+              className="rounded-full p-1 text-emerald-700/80 transition hover:bg-emerald-100 hover:text-emerald-900 dark:text-emerald-200/80 dark:hover:bg-emerald-900/40 dark:hover:text-emerald-50"
+              aria-label="Dismiss Excel context"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {activeMaterials.length > 0 ? (
+        <div className="px-4 pb-2">
+          <div
+            data-testid="chat-material-context-banner"
+            className="mx-auto flex max-w-4xl items-start justify-between gap-4 rounded-2xl border border-sky-200 bg-sky-50/90 px-4 py-3 text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-100"
+          >
+            <div>
+              <p className="text-sm font-semibold">当前研究资料</p>
+              <p className="mt-1 text-sm leading-6">
+                本次工作台已激活 {activeMaterials.length} 份资料：{activeMaterials.map((material) => material.name).join('、')}
+              </p>
+              <p className="mt-1 text-xs text-sky-700/80 dark:text-sky-200/80">
+                首条消息会附带这批资料的 metadata，后续对话也会持续显示当前工作台上下文。
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Messages Area */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
@@ -167,7 +312,7 @@ export function Chat() {
 
       {/* Input Area */}
       <ChatInput
-        onSend={sendMessage}
+        onSend={handleSend}
         onStop={abortRun}
         disabled={!isGatewayRunning}
         sending={sending}

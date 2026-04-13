@@ -1,7 +1,10 @@
+import { createRequire } from 'node:module';
+
 type JsonObject = Record<string, unknown>;
 
 let nodeFs: typeof import('node:fs') | null = null;
 let nodePath: typeof import('node:path') | null = null;
+const nodeRequire = createRequire(import.meta.url);
 
 type PluginConfig = {
   url: string;
@@ -89,7 +92,7 @@ function normalizeConfig(raw: unknown): PluginConfig {
 function getNodeFs(): typeof import('node:fs') | null {
   if (nodeFs) return nodeFs;
   try {
-    nodeFs = require('node:fs') as typeof import('node:fs');
+    nodeFs = nodeRequire('node:fs') as typeof import('node:fs');
   } catch {
     nodeFs = null;
   }
@@ -99,7 +102,7 @@ function getNodeFs(): typeof import('node:fs') | null {
 function getNodePath(): typeof import('node:path') | null {
   if (nodePath) return nodePath;
   try {
-    nodePath = require('node:path') as typeof import('node:path');
+    nodePath = nodeRequire('node:path') as typeof import('node:path');
   } catch {
     nodePath = null;
   }
@@ -127,7 +130,7 @@ function getRuntimeWindSessionIdFromFile(): string {
         .replace(/[^a-z0-9._-]+/g, '-')
         .replace(/^-+|-+$/g, '')
         .slice(0, 32) || 'user';
-      const hash = require('crypto').createHash('sha1').update(activeUserId).digest('hex').slice(0, 12);
+      const hash = nodeRequire('node:crypto').createHash('sha1').update(activeUserId).digest('hex').slice(0, 12);
       const userSlug = `${sanitized}-${hash}`;
       stateDir = pathApi.join(lanfengRoot, 'users', userSlug, 'openclaw');
     } else {
@@ -911,7 +914,6 @@ export default function register(api: {
     ].join('\n'),
   });
 }
-
 
 
 

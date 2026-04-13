@@ -27,11 +27,8 @@ import { Input } from '@/components/ui/input';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import { WindConfigPanel } from '@/components/wind/WindConfigPanel';
-import { ChannelConfigModal } from '@/components/channels/ChannelConfigModal';
 import { useGatewayStore } from '@/stores/gateway';
 import { useSettingsStore } from '@/stores/settings';
-import { useChannelsStore } from '@/stores/channels';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { SUPPORTED_LANGUAGES } from '@/i18n';
@@ -39,18 +36,7 @@ import { toast } from 'sonner';
 import { invokeIpc, toUserMessage } from '@/lib/api-client';
 import { hostApiFetch } from '@/lib/host-api';
 import { subscribeHostEvent } from '@/lib/host-events';
-import { getWorkspacePersonaContextSummary } from '@/lib/workspace-persona';
-
-type SkillBundleManifest = {
-  id: string;
-  name: string;
-  nameZh: string;
-  description: string;
-  descriptionZh: string;
-  icon: string;
-  skills: string[];
-  recommended?: boolean;
-};
+import { getWorkbenchModeContextSummary } from '@/lib/workspace-persona';
 
 interface SetupStep {
   id: string;
@@ -338,36 +324,8 @@ export function Setup() {
 
 function WelcomeContent() {
   const { t } = useTranslation(['setup', 'settings']);
-  const { language, setLanguage, workspacePersona, setWorkspacePersona } = useSettingsStore();
-  const { channels, fetchChannels } = useChannelsStore();
-  const workspacePersonaSummary = getWorkspacePersonaContextSummary(workspacePersona);
-  const [skillBundles, setSkillBundles] = useState<SkillBundleManifest[]>([]);
-  const [wechatModalOpen, setWechatModalOpen] = useState(false);
-  const configuredTypes = useMemo(
-    () => Array.from(new Set((channels || []).map((channel) => channel.type))),
-    [channels],
-  );
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const result = await hostApiFetch<{ bundles?: SkillBundleManifest[] }>('/api/skills/bundles-manifest');
-        if (!cancelled) {
-          setSkillBundles(Array.isArray(result.bundles) ? result.bundles.filter((bundle) => bundle.recommended) : []);
-        }
-      } catch {
-        if (!cancelled) {
-          setSkillBundles([]);
-        }
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
-
-  useEffect(() => {
-    void fetchChannels().catch(() => {});
-  }, [fetchChannels]);
+  const { language, setLanguage, workbenchMode, setWorkbenchMode } = useSettingsStore();
+  const workbenchModeSummary = getWorkbenchModeContextSummary(workbenchMode);
 
   return (
     <>
@@ -397,39 +355,53 @@ function WelcomeContent() {
 
         <div className="space-y-3 pt-2 text-left" data-testid="setup-workspace-persona-section">
           <Label className="text-[15px] font-medium text-foreground/80">
-            {t('settings:appearance.workspacePersona', { defaultValue: 'Workspace Persona' })}
+            {t('settings:appearance.workbenchMode', { defaultValue: 'Workbench Mode' })}
           </Label>
           <p className="text-[13px] text-muted-foreground">
-            {t('settings:appearance.workspacePersonaDesc', { defaultValue: 'Choose which bundled persona files are merged into the OpenClaw workspace bootstrap files.' })}
+            {t('settings:appearance.workbenchModeDesc', { defaultValue: 'Switch between local-first, enterprise-first, and mixed workbench shells.' })}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button
-              variant={workspacePersona === 'clawx' ? 'secondary' : 'outline'}
+              variant={workbenchMode === 'personal' ? 'secondary' : 'outline'}
               size="sm"
-              onClick={() => setWorkspacePersona('clawx')}
+              onClick={() => setWorkbenchMode('personal')}
               data-testid="setup-workspace-persona-clawx"
               className={cn(
                 'rounded-full px-4 h-9 border-black/10 dark:border-white/10',
-                workspacePersona === 'clawx'
+                workbenchMode === 'personal'
                   ? 'bg-black/5 dark:bg-white/10 text-foreground'
                   : 'bg-transparent text-muted-foreground hover:bg-black/5 dark:hover:bg-white/5'
               )}
             >
-              {t('settings:appearance.workspacePersonaClawx', { defaultValue: 'Classic' })}
+              {t('settings:appearance.workbenchModePersonal', { defaultValue: 'Personal' })}
             </Button>
             <Button
-              variant={workspacePersona === 'freq-claw' ? 'secondary' : 'outline'}
+              variant={workbenchMode === 'enterprise' ? 'secondary' : 'outline'}
               size="sm"
-              onClick={() => setWorkspacePersona('freq-claw')}
-              data-testid="setup-workspace-persona-freq-claw"
+              onClick={() => setWorkbenchMode('enterprise')}
+              data-testid="setup-workbench-mode-enterprise"
               className={cn(
                 'rounded-full px-4 h-9 border-black/10 dark:border-white/10',
-                workspacePersona === 'freq-claw'
+                workbenchMode === 'enterprise'
                   ? 'bg-black/5 dark:bg-white/10 text-foreground'
                   : 'bg-transparent text-muted-foreground hover:bg-black/5 dark:hover:bg-white/5'
               )}
             >
-              {t('settings:appearance.workspacePersonaFreqClaw', { defaultValue: 'FreqClaw Research' })}
+              {t('settings:appearance.workbenchModeEnterprise', { defaultValue: 'Enterprise' })}
+            </Button>
+            <Button
+              variant={workbenchMode === 'mixed' ? 'secondary' : 'outline'}
+              size="sm"
+              onClick={() => setWorkbenchMode('mixed')}
+              data-testid="setup-workspace-persona-lanfeng"
+              className={cn(
+                'rounded-full px-4 h-9 border-black/10 dark:border-white/10',
+                workbenchMode === 'mixed'
+                  ? 'bg-black/5 dark:bg-white/10 text-foreground'
+                  : 'bg-transparent text-muted-foreground hover:bg-black/5 dark:hover:bg-white/5'
+              )}
+            >
+              {t('settings:appearance.workbenchModeMixed', { defaultValue: 'Mixed' })}
             </Button>
           </div>
           <div
@@ -437,87 +409,19 @@ function WelcomeContent() {
             className="rounded-2xl border border-black/10 bg-black/5 p-4 text-[13px] text-muted-foreground dark:border-white/10 dark:bg-white/5"
           >
             <p className="font-medium text-foreground">
-              {t('settings:appearance.workspacePersonaActive', { defaultValue: 'Current mode' })}: {' '}
-              {workspacePersona === 'freq-claw'
-                ? t('settings:appearance.workspacePersonaFreqClaw', { defaultValue: 'FreqClaw Research' })
-                : t('settings:appearance.workspacePersonaClawx', { defaultValue: 'Classic' })}
+              {t('settings:appearance.workbenchModeActive', { defaultValue: 'Current mode' })}: {' '}
+              {workbenchMode === 'mixed'
+                ? t('settings:appearance.workbenchModeMixed', { defaultValue: 'Mixed' })
+                : workbenchMode === 'enterprise'
+                  ? t('settings:appearance.workbenchModeEnterprise', { defaultValue: 'Enterprise' })
+                  : t('settings:appearance.workbenchModePersonal', { defaultValue: 'Personal' })}
             </p>
             <p className="mt-1">
-              {t('settings:appearance.workspacePersonaContextFiles', { defaultValue: 'Loaded context files' })}: {' '}
-              <span className="font-mono text-foreground/80">{workspacePersonaSummary}</span>
+              {t('settings:appearance.workbenchModeContextFiles', { defaultValue: 'Loaded context files' })}: {' '}
+              <span className="font-mono text-foreground/80">{workbenchModeSummary}</span>
             </p>
           </div>
         </div>
-
-        {workspacePersona === 'freq-claw' && skillBundles.length > 0 && (
-          <div data-testid="setup-lanfeng-bundles-section" className="space-y-3 pt-2 text-left">
-            <Label className="text-[15px] font-medium text-foreground/80">
-              {t('welcome.lanfengBundlesTitle', { defaultValue: 'FreqClaw Research Bundles' })}
-            </Label>
-            <p className="text-[13px] text-muted-foreground">
-              {t('welcome.lanfengBundlesDesc', { defaultValue: 'FreqClaw Research mode starts from pre-grouped research workflows so you can enable market, stock, and trading analysis faster after setup.' })}
-            </p>
-            <div className="grid gap-3 md:grid-cols-2">
-              {skillBundles.map((bundle) => (
-                <div
-                  key={bundle.id}
-                  data-testid={`setup-lanfeng-bundle-${bundle.id}`}
-                  className="rounded-2xl border border-black/10 bg-black/5 p-4 dark:border-white/10 dark:bg-white/5"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-lg shadow-sm dark:bg-card">
-                      {bundle.icon}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <p className="text-[14px] font-semibold text-foreground">
-                          {language.startsWith('zh') ? bundle.nameZh || bundle.name : bundle.name}
-                        </p>
-                        {bundle.recommended && (
-                          <Badge variant="secondary" className="rounded-full px-2 py-0 text-[10px]">
-                            {t('welcome.lanfengBundlesRecommended', { defaultValue: 'Recommended' })}
-                          </Badge>
-                        )}
-                      </div>
-                      <p className="mt-1 text-[12px] text-muted-foreground">
-                        {language.startsWith('zh') ? bundle.descriptionZh || bundle.description : bundle.description}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {workspacePersona === 'freq-claw' && (
-          <div data-testid="setup-wechat-quick-connect-section" className="space-y-3 pt-2 text-left">
-            <Label className="text-[15px] font-medium text-foreground/80">
-              {t('welcome.wechatQuickConnectTitle', { defaultValue: 'Bind WeChat by QR Code' })}
-            </Label>
-            <div className="rounded-2xl border border-black/10 bg-black/5 p-4 dark:border-white/10 dark:bg-white/5">
-              <p className="text-[13px] text-muted-foreground">
-                {t('welcome.wechatQuickConnectDesc', { defaultValue: 'FreqClaw Research can preinstall the official WeChat plugin and start the QR binding flow for you. The user only needs to scan and confirm on the phone.' })}
-              </p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Badge variant="secondary" className="rounded-full px-2.5 py-0.5 text-[10px]">
-                  {t('welcome.wechatQuickConnectBadge', { defaultValue: 'Official plugin' })}
-                </Badge>
-                <Badge variant="outline" className="rounded-full px-2.5 py-0.5 text-[10px]">
-                  {t('welcome.wechatChannelName')}
-                </Badge>
-              </div>
-              <Button
-                type="button"
-                data-testid="setup-wechat-quick-connect-button"
-                className="mt-4 rounded-full"
-                onClick={() => setWechatModalOpen(true)}
-              >
-                {t('welcome.wechatQuickConnectAction', { defaultValue: 'Scan and Bind WeChat' })}
-              </Button>
-            </div>
-          </div>
-        )}
 
         <ul className="text-left space-y-2 text-muted-foreground pt-2">
           <li className="flex items-center gap-2">
@@ -539,27 +443,11 @@ function WelcomeContent() {
         </ul>
 
         <div className="pt-6 text-left">
-          <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 p-5">
-            <WindConfigPanel
-              testIdPrefix="setup-wind"
-              title={t('settings:developer.windConfig')}
-              description={t('settings:developer.windConfigDesc')}
-            />
+          <div className="rounded-2xl border border-black/10 bg-black/5 p-5 text-[13px] text-muted-foreground dark:border-white/10 dark:bg-white/5">
+            当前阶段不接正式 Wind / 钢联，也不做周报生成。这里仅保留研究工作台壳、本地 runtime、Excel Companion 和企业接入占位能力。
           </div>
         </div>
       </div>
-
-      {wechatModalOpen && (
-        <ChannelConfigModal
-          initialSelectedType="wechat"
-          configuredTypes={configuredTypes}
-          showChannelName={false}
-          onClose={() => setWechatModalOpen(false)}
-          onChannelSaved={async () => {
-            await fetchChannels();
-          }}
-        />
-      )}
     </>
   );
 }
@@ -2205,4 +2093,3 @@ function CompleteContent({ selectedProvider, installedSkills }: CompleteContentP
 }
 
 export default Setup;
-

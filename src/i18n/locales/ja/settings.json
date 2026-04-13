@@ -9,6 +9,13 @@
                        "dark":  "Dark",
                        "system":  "System",
                        "language":  "Language",
+                       "workbenchMode":  "ワークベンチモード",
+                       "workbenchModeDesc":  "Personal、Enterprise、Mixed のリサーチワークベンチモードを切り替えます。",
+                       "workbenchModePersonal":  "個人モード",
+                       "workbenchModeEnterprise":  "企業モード",
+                       "workbenchModeMixed":  "混合モード",
+                       "workbenchModeActive":  "現在のモード",
+                       "workbenchModeContextFiles":  "読み込まれたコンテキストファイル",
                        "workspacePersona":  "Workspace Mode",
                        "workspacePersonaDesc":  "Choose whether FreqClaw loads only the base context or the additional research persona overlays.",
                        "workspacePersonaClawx":  "Classic",
@@ -298,4 +305,3 @@
                   "faq":  "FAQ"
               }
 }
-

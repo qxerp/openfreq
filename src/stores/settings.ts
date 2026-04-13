@@ -6,17 +6,17 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import i18n from '@/i18n';
 import { hostApiFetch, type LearningMaterial } from '@/lib/host-api';
+import { normalizeWorkbenchMode, type WorkbenchMode } from '@/lib/workspace-persona';
 import { resolveSupportedLanguage } from '../../shared/language';
 
 type Theme = 'light' | 'dark' | 'system';
 type UpdateChannel = 'stable' | 'beta' | 'dev';
-type WorkspacePersona = 'clawx' | 'freq-claw';
 
 interface SettingsState {
   // General
   theme: Theme;
   language: string;
-  workspacePersona: WorkspacePersona;
+  workbenchMode: WorkbenchMode;
   salutation: string;
   startMinimized: boolean;
   launchAtStartup: boolean;
@@ -50,7 +50,7 @@ interface SettingsState {
   init: () => Promise<void>;
   setTheme: (theme: Theme) => void;
   setLanguage: (language: string) => void;
-  setWorkspacePersona: (persona: WorkspacePersona) => void;
+  setWorkbenchMode: (mode: WorkbenchMode) => void;
   setSalutation: (salutation: string) => void;
   setStartMinimized: (value: boolean) => void;
   setLaunchAtStartup: (value: boolean) => void;
@@ -77,7 +77,7 @@ interface SettingsState {
 const defaultSettings = {
   theme: 'system' as Theme,
   language: resolveSupportedLanguage(typeof navigator !== 'undefined' ? navigator.language : undefined),
-  workspacePersona: 'clawx' as WorkspacePersona,
+  workbenchMode: 'personal' as WorkbenchMode,
   salutation: '主人',
   startMinimized: false,
   launchAtStartup: false,
@@ -111,9 +111,11 @@ export const useSettingsStore = create<SettingsState>()(
           const resolvedLanguage = settings.language
             ? resolveSupportedLanguage(settings.language)
             : undefined;
+          const workbenchMode = normalizeWorkbenchMode((settings as { workbenchMode?: string }).workbenchMode);
           set((state) => ({
             ...state,
             ...settings,
+            workbenchMode,
             ...(resolvedLanguage ? { language: resolvedLanguage } : {}),
           }));
           if (resolvedLanguage) {
@@ -141,11 +143,11 @@ export const useSettingsStore = create<SettingsState>()(
           body: JSON.stringify({ value: resolvedLanguage }),
         }).catch(() => { });
       },
-      setWorkspacePersona: (workspacePersona) => {
-        set({ workspacePersona });
-        void hostApiFetch('/api/settings/workspacePersona', {
+      setWorkbenchMode: (workbenchMode) => {
+        set({ workbenchMode });
+        void hostApiFetch('/api/settings/workbenchMode', {
           method: 'PUT',
-          body: JSON.stringify({ value: workspacePersona }),
+          body: JSON.stringify({ value: workbenchMode }),
         }).catch(() => { });
       },
       setSalutation: (salutation) => {
@@ -223,5 +225,4 @@ export const useSettingsStore = create<SettingsState>()(
     }
   )
 );
-
 

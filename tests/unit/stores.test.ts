@@ -11,7 +11,7 @@ describe('Settings Store', () => {
     useSettingsStore.setState({
       theme: 'system',
       language: 'en',
-      workspacePersona: 'clawx',
+      workbenchMode: 'personal',
       sidebarCollapsed: false,
       devModeUnlocked: false,
       gatewayAutoStart: true,
@@ -109,7 +109,7 @@ describe('Settings Store', () => {
     );
   });
 
-  it('should persist workspace persona through host api', () => {
+  it('should persist workbench mode through host api', () => {
     const invoke = vi.mocked(window.electron.ipcRenderer.invoke);
     invoke.mockResolvedValueOnce({
       ok: true,
@@ -120,14 +120,14 @@ describe('Settings Store', () => {
       },
     });
 
-    const { setWorkspacePersona } = useSettingsStore.getState();
-    setWorkspacePersona('lanfeng');
+    const { setWorkbenchMode } = useSettingsStore.getState();
+    setWorkbenchMode('mixed');
 
-    expect(useSettingsStore.getState().workspacePersona).toBe('lanfeng');
+    expect(useSettingsStore.getState().workbenchMode).toBe('mixed');
     expect(invoke).toHaveBeenCalledWith(
       'hostapi:fetch',
       expect.objectContaining({
-        path: '/api/settings/workspacePersona',
+        path: '/api/settings/workbenchMode',
         method: 'PUT',
       }),
     );
@@ -168,4 +168,3 @@ describe('Gateway Store', () => {
     expect(invoke).toHaveBeenCalledWith('gateway:rpc', 'chat.history', { limit: 10 }, 5000);
   });
 });
-

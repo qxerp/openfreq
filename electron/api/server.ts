@@ -7,6 +7,7 @@ import {
 } from "node:http";
 import { getPort } from "../utils/config";
 import { logger } from "../utils/logger";
+import { getSetting } from "../utils/store";
 import type { HostApiContext } from "./context";
 import {
 	requireJsonContentType,
@@ -26,6 +27,7 @@ import { handleSessionRoutes } from "./routes/sessions";
 import { handleSettingsRoutes } from "./routes/settings";
 import { handleSkillRoutes } from "./routes/skills";
 import { handleUsageRoutes } from "./routes/usage";
+import { handleWorkbenchRoutes } from "./routes/workbench";
 
 type RouteHandler = (
 	req: IncomingMessage,
@@ -48,6 +50,7 @@ const routeHandlers: RouteHandler[] = [
 	handleCronRoutes,
 	handleLogRoutes,
 	handleUsageRoutes,
+	handleWorkbenchRoutes,
 ];
 
 /**
@@ -95,7 +98,16 @@ export function startHostApiServer(
 			const bearerToken = authHeader.startsWith("Bearer ")
 				? authHeader.slice(7)
 				: requestUrl.searchParams.get("token") || "";
-			if (bearerToken !== hostApiToken) {
+			const bridgeToken = await getSetting("excelAddinBridgeToken");
+			const allowExcelBridgeToken = (
+				requestUrl.pathname === "/api/workbench/context"
+				|| requestUrl.pathname === "/api/workbench/runtime"
+			);
+			const allowAnonymousPairing = requestUrl.pathname === "/api/workbench/excel-addin/pair";
+			const authorized = bearerToken === hostApiToken
+				|| (allowExcelBridgeToken && bearerToken === bridgeToken)
+				|| allowAnonymousPairing;
+			if (!authorized) {
 				sendJson(res, 401, { success: false, error: "Unauthorized" });
 				return;
 			}
