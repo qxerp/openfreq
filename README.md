@@ -1,476 +1,222 @@
-
 <p align="center">
-  <img src="src/assets/logo.svg" width="128" height="128" alt="ClawX Logo" />
+  <img src="src/assets/logo.svg" width="120" height="120" alt="OpenFreq Logo" />
 </p>
 
-<h1 align="center">ClawX</h1>
+<h1 align="center">OpenFreq (FreqClaw)</h1>
 
 <p align="center">
-  <strong>The Desktop Interface for OpenClaw AI Agents</strong>
-</p>
-
-<p align="center">
-  <a href="#features">Features</a> •
-  <a href="#why-clawx">Why ClawX</a> •
-  <a href="#getting-started">Getting Started</a> •
-  <a href="#architecture">Architecture</a> •
-  <a href="#development">Development</a> •
-  <a href="#contributing">Contributing</a>
+  <strong>基于 ClawX & OpenClaw 打造的桌面端 AI 投研工作台</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/platform-MacOS%20%7C%20Windows%20%7C%20Linux-blue" alt="Platform" />
+  <a href="#核心特性">核心特性</a> •
+  <a href="#内置投研技能矩阵">投研技能矩阵</a> •
+  <a href="#快速开始">快速开始</a> •
+  <a href="#架构设计">架构设计</a> •
+  <a href="#开发与构建">开发与构建</a> •
+  <a href="#免责声明">免责声明</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-blue" alt="Platform" />
   <img src="https://img.shields.io/badge/electron-40+-47848F?logo=electron" alt="Electron" />
   <img src="https://img.shields.io/badge/react-19-61DAFB?logo=react" alt="React" />
-  <a href="https://discord.com/invite/84Kex3GGAh" target="_blank">
-  <img src="https://img.shields.io/discord/1399603591471435907?logo=discord&labelColor=%20%235462eb&logoColor=%20%23f5f5f5&color=%20%235462eb" alt="chat on Discord" />
-  </a>
-  <img src="https://img.shields.io/github/downloads/ValueCell-ai/ClawX/total?color=%23027DEB" alt="Downloads" />
+  <img src="https://img.shields.io/badge/OpenClaw-2026.4-orange" alt="OpenClaw" />
   <img src="https://img.shields.io/badge/license-MIT-green" alt="License" />
 </p>
 
-<p align="center">
-  English | <a href="README.zh-CN.md">简体中文</a> | <a href="README.ja-JP.md">日本語</a>
-</p>
+---
+
+## 项目简介
+
+**OpenFreq（应用名：FreqClaw）** 是一款面向个人投资者、研究员与交易员的开源桌面端 AI 投研工作台。项目基于 [ClawX](https://github.com/ValueCell-ai/ClawX) 与 [OpenClaw](https://github.com/OpenClaw) 二次开发，在保留跨平台桌面交互、多模型调度与多渠道自动化能力的基础上，深度定制了**金融投研人设上下文、专业金融数据扩展层、70+ 预装投研与办公技能，以及本地研报资料投喂工作流**。
+
+无需复杂的命令行配置，开箱即用，将分散的资讯、公告、财报、资金流与研报转化为结构化的研究结论与可执行计划。
 
 ---
 
-## Overview
+## 核心特性
 
-**ClawX** bridges the gap between powerful AI agents and everyday users. Built on top of [OpenClaw](https://github.com/OpenClaw), it transforms command-line AI orchestration into an accessible, beautiful desktop experience—no terminal required.
+### 1. 专属投研工作台与双模式切换
+- **双模式工作区（Workspace Persona）**：支持在 **投研模式（`freq-claw`）** 与 **经典模式（`clawx`）** 之间自由切换。
+- **金融投研人设上下文**：内置完整投研上下文模板（`IDENTITY` / `SOUL` / `TOOLS` / `USER` / `MEMORY` / `HEARTBEAT`），约束 Agent 以数据驱动、逻辑清晰、结构化的投研风格输出结论。
+- **高效会话管理**：侧边栏按时间维度（今天 / 昨天 / 一周内 / 两周内 / 一个月内 / 更早）自动归档投研对话，支持多 Agent 协作与 `@agent` 定向路由。
 
-Whether you're automating workflows, managing AI-powered channels, or scheduling intelligent tasks, ClawX provides the interface you need to harness AI agents effectively.
+### 2. 个性化投研助手与本地资料投喂
+- **自定义助手形象**：支持自定义投研助手名称与用户称呼，并自动注入对话上下文。
+- **本地学习资料库**：支持在「特性」页上传本地研报、公告、纪要与数据表（支持 `.pdf` / `.doc` / `.docx` / `.txt` / `.md` / `.xlsx` / `.xls`，单文件上限 50MB），点击 **「立即学习」** 即可一键带入新会话，让助手快速对齐你的研究语境。
 
-ClawX comes pre-configured with best-practice model providers and natively supports Windows as well as multi-language settings. Of course, you can also fine-tune advanced configurations via **Settings → Advanced → Developer Mode**.
+### 3. 金融数据扩展层（Financial Data Extension）
+- 内置自定义 OpenClaw 扩展（`openclaw-extensions/lanfeng_financial_data`），支持直接对接外部金融数据与投研工作流 API。
+- 提供可视化配置面板，可在设置中直接管理 **Workflow Endpoint URL**、**自定义 Headers**、**请求超时时间** 与 **Default Session ID**，无需手动修改底层配置文件。
 
----
-## Screenshot
+### 4. 开箱即用的投研技能中心
+- 预装 **7 大投研技能包、70+ 细分技能**，覆盖市场总览、个股研究、交易决策、主题轮动、组合风控、政策机会与文档自动化。
+- 技能页支持按投研场景分类检索、查看技能本地目录与一键启用。
 
-<p align="center">
-  <img src="resources/screenshot/en/chat.png" style="width: 100%; height: auto;">
-</p>
+### 5. 移动端多渠道联动与定时投研任务
+- **微信 / 飞书 / 钉钉直连**：支持微信扫码快速绑定，以及飞书、钉钉机器人接入，并内置本地图文接入指引与排障指南（「养虾指南」），随时随地通过手机召唤投研助手。
+- **Cron 自动化投研**：可视化配置定时任务（如每日开盘简报、盘后复盘、持仓风险扫描、公告跟踪），自动运行并将研究结果推送至指定渠道。
 
-<p align="center">
-  <img src="resources/screenshot/en/cron.png" style="width: 100%; height: auto;">
-</p>
-
-<p align="center">
-  <img src="resources/screenshot/en/skills.png" style="width: 100%; height: auto;">
-</p>
-
-<p align="center">
-  <img src="resources/screenshot/en/channels.png" style="width: 100%; height: auto;">
-</p>
-
-<p align="center">
-  <img src="resources/screenshot/en/models.png" style="width: 100%; height: auto;">
-</p>
-
-<p align="center">
-  <img src="resources/screenshot/en/settings.png" style="width: 100%; height: auto;">
-</p>
+### 6. 多模型支持与本地安全
+- 支持 OpenAI、Anthropic、Moonshot (Kimi) 及各类 OpenAI 兼容网关，API Key 存储于操作系统原生密钥链（Keychain）。
+- 支持简体中文 / English / 日本語界面、明暗主题自适应、系统代理配置与内置 `OpenClaw Doctor` 一键诊断。
 
 ---
 
-## Why ClawX
+## 内置投研技能矩阵
 
-Building AI agents shouldn't require mastering the command line. ClawX was designed with a simple philosophy: **powerful technology deserves an interface that respects your time.**
-
-| Challenge | ClawX Solution |
-|-----------|----------------|
-| Complex CLI setup | One-click installation with guided setup wizard |
-| Configuration files | Visual settings with real-time validation |
-| Process management | Automatic gateway lifecycle management |
-| Multiple AI providers | Unified provider configuration panel |
-| Skill/plugin installation | Built-in skill marketplace and management |
-
-### OpenClaw Inside
-
-ClawX is built directly upon the official **OpenClaw** core. Instead of requiring a separate installation, we embed the runtime within the application to provide a seamless "battery-included" experience.
-
-We are committed to maintaining strict alignment with the upstream OpenClaw project, ensuring that you always have access to the latest capabilities, stability improvements, and ecosystem compatibility provided by the official releases.
+| 技能包 | 适用场景 | 包含核心技能 |
+| :--- | :--- | :--- |
+| **市场总览** | 每日盘前/盘后宏观与市场全局扫描 | `每日投研简报`、`market-analysis`、`macro-analysis`、`板块比较`、`市场风险雷达` |
+| **个股研究** | 单标的深度基本面、财报与估值拆解 | `个股问答总控`、`个股投资逻辑研究`、`stock-analysis`、`公告与财报分析`、`估值与定价框架`、`公司质地打分` |
+| **交易决策** | 短线催化、资金结构与交易复盘 | `买卖点交易计划`、`事件驱动短线催化`、`资金流成交结构`、`仓位决策`、`盘后复盘`、`涨停龙头博弈`、`龙虎榜席位风格` |
+| **主题轮动** | 市场主线识别与产业链传导梳理 | `A股市场主线识别`、`题材周期持续性`、`风格轮动`、`周期股景气拐点`、`产业链映射`、`宏观行业个股传导` |
+| **组合风控** | 持仓体检、机构筹码与风险预警 | `持仓体检风险管理`、`机构持仓股东分析`、`北向资金行为`、`基金重仓拥挤度`、`分红与股东回报`、`反身性与泡沫识别` |
+| **政策机会** | 政策受益映射、研报共识与纪要提炼 | `政策解读受益映射`、`研报共识分析`、`业绩预告博弈`、`出海链投资`、`专家访谈纪要提炼` |
+| **文档自动化** | 研报、表格与汇报材料读写处理 | `excel-xlsx`、`word-docx`、`powerpoint-pptx`、`pdf-0.1.0`、`nano-pdf`、`markdown-converter`、`chart-image` |
 
 ---
 
-## Features
+## 快速开始
 
-### 🎯 Zero Configuration Barrier
-Complete the entire setup—from installation to your first AI interaction—through an intuitive graphical interface. No terminal commands, no YAML files, no environment variable hunting.
+### 环境要求
 
-### 💬 Intelligent Chat Interface
-Communicate with AI agents through a modern chat experience. Support for multiple conversation contexts, message history, rich content rendering with Markdown, and direct `@agent` routing in the main composer for multi-agent setups.
-When you target another agent with `@agent`, ClawX switches into that agent's own conversation context directly instead of relaying through the default agent. Agent workspaces stay separate by default, and stronger isolation depends on OpenClaw sandbox settings.
-Each agent can also override its own `provider/model` runtime setting; agents without overrides continue inheriting the global default model.
+- **操作系统**：macOS 11+ / Windows 10+ / Linux (Ubuntu 20.04+)
+- **运行内存**：建议 8GB 及以上（最低 4GB）
+- **开发依赖**：Node.js 22+（推荐 LTS）、pnpm 10+
 
-### 📡 Multi-Channel Management
-Configure and monitor multiple AI channels simultaneously. Each channel operates independently, allowing you to run specialized agents for different tasks.
-Each channel now supports multiple accounts, per-account agent binding, and switching the channel default account directly from the Channels page.
-ClawX now also bundles Tencent's official personal WeChat channel plugin, so you can link WeChat directly from the Channels page with an in-app QR flow.
-
-### ⏰ Cron-Based Automation
-Schedule AI tasks to run automatically. Define triggers, set intervals, and let your AI agents work around the clock without manual intervention.
-The Cron page now lets you configure external delivery directly in the task form with separate sender-account and recipient-target selectors. For supported channels, recipient targets are discovered automatically from channel directories or known session history, so you no longer need to edit `jobs.json` by hand.
-Known limitation: WeChat is intentionally excluded from supported cron delivery channels for now. The current `openclaw-weixin` plugin requires a live conversation `contextToken` for outbound sends, so cron-style proactive delivery is not supported by the plugin itself.
-
-### 🧩 Extensible Skill System
-Extend your AI agents with pre-built skills. Browse, install, and manage skills through the integrated skill panel—no package managers required.
-ClawX also pre-bundles full document-processing skills (`pdf`, `xlsx`, `docx`, `pptx`), deploys them automatically to the managed skills directory (default `~/.openclaw/skills`) on startup, and enables them by default on first install. Additional bundled skills (`find-skills`, `self-improving-agent`, `tavily-search`, `brave-web-search`) are also enabled by default; if required API keys are missing, OpenClaw will surface configuration errors in runtime.  
-The Skills page can display skills discovered from multiple OpenClaw sources (managed dir, workspace, and extra skill dirs), and now shows each skill's actual location so you can open the real folder directly.
-
-Environment variables for bundled search skills:
-- `BRAVE_SEARCH_API_KEY` for `brave-web-search`
-- `TAVILY_API_KEY` for `tavily-search` (OAuth may also be supported by upstream skill runtime)
-- `find-skills` and `self-improving-agent` do not require API keys
-
-### 🔐 Secure Provider Integration
-Connect to multiple AI providers (OpenAI, Anthropic, and more) with credentials stored securely in your system's native keychain. OpenAI supports both API key and browser OAuth (Codex subscription) sign-in.
-For **Custom** providers used with OpenAI-compatible gateways, you can set a custom `User-Agent` in **Settings → AI Providers → Edit Provider** for compatibility-sensitive endpoints.
-
-### 🌙 Adaptive Theming
-Light mode, dark mode, or system-synchronized themes. ClawX adapts to your preferences automatically.
-
-### 🚀 Startup Launch Control
-In **Settings → General**, you can enable **Launch at system startup** so ClawX starts automatically after login.
-
----
-
-## Getting Started
-
-### System Requirements
-
-- **Operating System**: macOS 11+, Windows 10+, or Linux (Ubuntu 20.04+)
-- **Memory**: 4GB RAM minimum (8GB recommended)
-- **Storage**: 1GB available disk space
-
-### Installation
-
-#### Pre-built Releases (Recommended)
-
-Download the latest release for your platform from the [Releases](https://github.com/ValueCell-ai/ClawX/releases) page.
-
-#### Build from Source
+### 从源码启动
 
 ```bash
-# Clone the repository
-git clone https://github.com/ValueCell-ai/ClawX.git
-cd ClawX
+# 1. 克隆仓库
+git clone https://github.com/qxerp/openfreq.git
+cd openfreq
 
-# Initialize the project
+# 2. 安装依赖并准备内置运行环境（包含 uv）
 pnpm run init
 
-# Start in development mode
+# 3. 启动本地开发模式（自动准备预装技能）
 pnpm dev
 ```
-### First Launch
 
-When you launch ClawX for the first time, the **Setup Wizard** will guide you through:
+### 首次启动配置向导
 
-1. **Language & Region** – Configure your preferred locale
-2. **AI Provider** – Add providers with API keys or OAuth (for providers that support browser/device login)
-3. **Skill Bundles** – Select pre-configured skills for common use cases
-4. **Verification** – Test your configuration before entering the main interface
+首次打开应用后，引导向导将帮助你完成初始化：
+1. **语言与工作区模式**：选择界面语言与默认工作台模式（投研模式 / 经典模式）。
+2. **AI 模型供应商**：配置 API Key 或 OAuth 登录（支持 OpenAI、Anthropic、Kimi 及自定义网关）。
+3. **金融数据连接器（可选）**：按需配置外部金融工作流 API 地址与请求头。
+4. **投研技能包与消息渠道**：勾选推荐的投研技能组合，按需绑定微信 / 飞书 / 钉钉。
 
-The wizard preselects your system language when it is supported, and falls back to English otherwise.
+---
 
-> Note for Moonshot (Kimi): ClawX keeps Kimi web search enabled by default.  
-> When Moonshot is configured, ClawX also syncs Kimi web search to the China endpoint (`https://api.moonshot.cn/v1`) in OpenClaw config.
+## 架构设计
 
-### Proxy Settings
-
-ClawX includes built-in proxy settings for environments where Electron, the OpenClaw Gateway, or channels such as Telegram need to reach the internet through a local proxy client.
-
-Open **Settings → Gateway → Proxy** and configure:
-
-- **Proxy Server**: the default proxy for all requests
-- **Bypass Rules**: hosts that should connect directly, separated by semicolons, commas, or new lines
-- In **Developer Mode**, you can optionally override:
-  - **HTTP Proxy**
-  - **HTTPS Proxy**
-  - **ALL_PROXY / SOCKS**
-
-Recommended local examples:
+OpenFreq 采用 **Electron 主进程 + React 渲染进程 + 独立 OpenClaw Gateway 进程** 的分层架构，确保长耗时投研任务与工具调用不阻塞界面响应：
 
 ```text
-Proxy Server: http://127.0.0.1:7890
+┌──────────────────────────────────────────────────────────────────┐
+│                     OpenFreq (FreqClaw) Desktop                  │
+│                                                                  │
+│  ┌────────────────────────────┐   ┌────────────────────────────┐ │
+│  │   React 19 Renderer UI     │   │   Electron Main Process    │ │
+│  │ • 投研工作台 & 会话管理      │◄─►│ • 窗口 / 托盘 / 生命周期     │ │
+│  │ • 技能中心 & 资料投喂        │IPC│ • 本地学习资料持久化存储    │ │
+│  │ • 金融连接器 & 渠道配置      │   │ • Keychain 密钥与代理管理  │ │
+│  │ • Zustand 状态管理          │   │ • Host API / HTTP 代理     │ │
+│  └────────────────────────────┘   └─────────────┬──────────────┘ │
+└─────────────────────────────────────────────────┼────────────────┘
+                                                  │ WS / HTTP / IPC
+                                                  ▼
+┌──────────────────────────────────────────────────────────────────┐
+│                         OpenClaw Gateway                         │
+│  • 多 Agent 编排与人设上下文（*.clawx.md + *.lanfeng.md）         │
+│  • 自定义金融扩展层（openclaw-extensions/lanfeng_financial_data）  │
+│  • 预装 70+ 投研与文档技能（resources/preinstalled-skills-src）    │
+│  • 消息渠道插件（微信 / 飞书 / 钉钉）与 Cron 定时任务调度           │
+└──────────────────────────────────────────────────────────────────┘
 ```
-Notes:
 
-- A bare `host:port` value is treated as HTTP.
-- If advanced proxy fields are left empty, ClawX falls back to `Proxy Server`.
-- Saving proxy settings reapplies Electron networking immediately and restarts the Gateway automatically.
-- ClawX also syncs the proxy to OpenClaw's Telegram channel config when Telegram is enabled.
-- Gateway restarts preserve an existing Telegram channel proxy if ClawX proxy is currently disabled.
-- To explicitly clear Telegram channel proxy from OpenClaw config, save proxy settings with proxy disabled.
-- In **Settings → Advanced → Developer**, you can run **OpenClaw Doctor** to execute `openclaw doctor --json` and inspect the diagnostic output without leaving the app.
-- On packaged Windows builds, the bundled `openclaw` CLI/TUI runs via the shipped `node.exe` entrypoint to keep terminal input behavior stable.
+### 目录结构
+
+```text
+openfreq/
+├── electron/                        # Electron 主进程（API 路由、Gateway 管理、密钥与本地存储）
+├── openclaw-extensions/             # 自定义 OpenClaw 扩展插件
+│   └── lanfeng_financial_data/      # 金融数据与投研工作流连接器扩展
+├── resources/
+│   ├── context/                     # 投研人设与上下文模板（IDENTITY / SOUL / TOOLS 等）
+│   ├── preinstalled-skills-src/     # 预装 70+ 投研与效率技能源码
+│   ├── skills/                      # 技能包配置（bundles.json & preinstalled-manifest.json）
+│   └── webpage/config/              # 内置飞书 / 钉钉渠道接入图文指南
+├── src/
+│   ├── components/
+│   │   ├── layout/                  # ResearchWorkbenchLayout 投研工作台布局
+│   │   └── wind/                    # 金融数据连接器配置面板
+│   ├── pages/
+│   │   ├── ResearchWorkbench/       # 投研特性、资料投喂、渠道、养虾指南等核心页面
+│   │   ├── Chat / Skills / Cron / Channels / Models / Settings / Setup
+│   ├── i18n/                        # 多语言资源（zh / en / ja）
+│   └── stores/                      # Zustand 状态管理
+├── scripts/                         # OpenClaw 运行时、扩展与技能打包脚本
+└── tests/                           # Vitest 单元测试与 Playwright Electron E2E 测试
+```
 
 ---
 
-## Architecture
+## 开发与构建
 
-ClawX employs a **dual-process architecture** with a unified host API layer. The renderer talks to a single client abstraction, while Electron Main owns protocol selection and process lifecycle:
-
-```┌─────────────────────────────────────────────────────────────────┐
-│                        ClawX Desktop App                         │
-│                                                                  │
-│  ┌────────────────────────────────────────────────────────────┐  │
-│  │              Electron Main Process                          │  │
-│  │  • Window & application lifecycle management               │  │
-│  │  • Gateway process supervision                              │  │
-│  │  • System integration (tray, notifications, keychain)       │  │
-│  │  • Auto-update orchestration                                │  │
-│  └────────────────────────────────────────────────────────────┘  │
-│                              │                                    │
-│                              │ IPC (authoritative control plane)  │
-│                              ▼                                    │
-│  ┌────────────────────────────────────────────────────────────┐  │
-│  │              React Renderer Process                         │  │
-│  │  • Modern component-based UI (React 19)                     │  │
-│  │  • State management with Zustand                            │  │
-│  │  • Unified host-api/api-client calls                        │  │
-│  │  • Rich Markdown rendering                                  │  │
-│  └────────────────────────────────────────────────────────────┘  │
-└──────────────────────────────┬──────────────────────────────────┘
-                               │
-                               │ Main-owned transport strategy
-                               │ (WS first, HTTP then IPC fallback)
-                               ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                Host API & Main Process Proxies                  │
-│                                                                  │
-│  • hostapi:fetch (Main proxy, avoids CORS in dev/prod)          │
-│  • gateway:httpProxy (Renderer never calls Gateway HTTP direct)  │
-│  • Unified error mapping & retry/backoff                         │
-└──────────────────────────────┬──────────────────────────────────┘
-                               │
-                               │ WS / HTTP / IPC fallback
-                               ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                     OpenClaw Gateway                             │
-│                                                                  │
-│  • AI agent runtime and orchestration                           │
-│  • Message channel management                                    │
-│  • Skill/plugin execution environment                           │
-│  • Provider abstraction layer                                    │
-└─────────────────────────────────────────────────────────────────┘
-```
-### Design Principles
-
-- **Process Isolation**: The AI runtime operates in a separate process, ensuring UI responsiveness even during heavy computation
-- **Single Entry for Frontend Calls**: Renderer requests go through host-api/api-client; protocol details are hidden behind a stable interface
-- **Main-Process Transport Ownership**: Electron Main controls WS/HTTP usage and fallback to IPC for reliability
-- **Graceful Recovery**: Built-in reconnect, timeout, and backoff logic handles transient failures automatically
-- **Secure Storage**: API keys and sensitive data leverage the operating system's native secure storage mechanisms
-- **CORS-Safe by Design**: Local HTTP access is proxied by Main, preventing renderer-side CORS issues
-
-### Process Model & Gateway Troubleshooting
-
-- ClawX is an Electron app, so **one app instance normally appears as multiple OS processes** (main/renderer/zygote/utility). This is expected.
-- Single-instance protection uses Electron's lock plus a local process-file lock fallback, preventing duplicate app launch in environments where desktop IPC/session bus is unstable.
-- During rolling upgrades, mixed old/new app versions can still have asymmetric protection behavior. For best reliability, upgrade all desktop clients to the same version.
-- The OpenClaw Gateway listener should still be **single-owner**: only one process should listen on `127.0.0.1:18789`.
-- To verify the active listener:
-  - macOS/Linux: `lsof -nP -iTCP:18789 -sTCP:LISTEN`
-  - Windows (PowerShell): `Get-NetTCPConnection -LocalPort 18789 -State Listen`
-- Clicking the window close button (`X`) hides ClawX to tray; it does **not** fully quit the app. Use tray menu **Quit ClawX** for complete shutdown.
-
----
-
-## Use Cases
-
-### 🤖 Personal AI Assistant
-Configure a general-purpose AI agent that can answer questions, draft emails, summarize documents, and help with everyday tasks—all from a clean desktop interface.
-
-### 📊 Automated Monitoring
-Set up scheduled agents to monitor news feeds, track prices, or watch for specific events. Results are delivered to your preferred notification channel.
-
-### 💻 Developer Productivity
-Integrate AI into your development workflow. Use agents to review code, generate documentation, or automate repetitive coding tasks.
-
-### 🔄 Workflow Automation
-Chain multiple skills together to create sophisticated automation pipelines. Process data, transform content, and trigger actions—all orchestrated visually.
-
----
-
-## Development
-
-### Prerequisites
-
-- **Node.js**: 22+ (LTS recommended)
-- **Package Manager**: pnpm 9+ (recommended) or npm
-
-### Project Structure
-
-```ClawX/
-├── electron/                 # Electron Main Process
-│   ├── api/                 # Main-side API router and handlers
-│   │   └── routes/          # RPC/HTTP proxy route modules
-│   ├── services/            # Provider, secrets and runtime services
-│   │   ├── providers/       # Provider/account model sync logic
-│   │   └── secrets/         # OS keychain and secret storage
-│   ├── shared/              # Shared provider schemas/constants
-│   │   └── providers/
-│   ├── main/                # App entry, windows, IPC registration
-│   ├── gateway/             # OpenClaw Gateway process manager
-│   ├── preload/             # Secure IPC bridge
-│   └── utils/               # Utilities (storage, auth, paths)
-├── src/                      # React Renderer Process
-│   ├── lib/                 # Unified frontend API + error model
-│   ├── stores/              # Zustand stores (settings/chat/gateway)
-│   ├── components/          # Reusable UI components
-│   ├── pages/               # Setup/Dashboard/Chat/Channels/Skills/Cron/Settings
-│   ├── i18n/                # Localization resources
-│   └── types/               # TypeScript type definitions
-├── tests/
-│   ├── e2e/                 # Playwright Electron end-to-end smoke tests
-│   └── unit/                # Vitest unit/integration-like tests
-├── resources/                # Static assets (icons/images)
-└── scripts/                  # Build and utility scripts
-```
-### Available Commands
+### 常用命令
 
 ```bash
-# Development
-pnpm run init             # Install dependencies + download uv
-pnpm dev                  # Start with hot reload (auto-prepares bundled skills if missing)
+# 本地开发
+pnpm dev                  # 启动热更新开发环境
 
-# Quality
-pnpm lint                 # Run ESLint
-pnpm typecheck            # TypeScript validation
+# 代码检查与测试
+pnpm lint                 # ESLint 代码检查与自动修复
+pnpm typecheck            # TypeScript 类型检查
+pnpm test                 # 运行 Vitest 单元测试
+pnpm run test:e2e         # 运行 Playwright Electron 端到端测试
+pnpm run test:e2e:headed  # 有头模式运行 E2E 测试
 
-# Testing
-pnpm test                 # Run unit tests
-pnpm run test:e2e         # Run Electron E2E smoke tests with Playwright
-pnpm run test:e2e:headed  # Run Electron E2E tests with a visible window
-pnpm run comms:replay     # Compute communication replay metrics
-pnpm run comms:baseline   # Refresh communication baseline snapshot
-pnpm run comms:compare    # Compare replay metrics against baseline thresholds
-
-# Build & Package
-pnpm run build:vite       # Build frontend only
-pnpm build                # Full production build (with packaging assets)
-pnpm package              # Package for current platform (includes bundled preinstalled skills)
-pnpm package:mac          # Package for macOS
-pnpm package:win          # Package for Windows
-pnpm package:linux        # Package for Linux
+# 打包发布
+pnpm run build:vite       # 仅构建前端资源
+pnpm run package          # 构建并打包 OpenClaw 运行时、扩展与预装技能
+pnpm run package:mac      # 打包 macOS 安装包（DMG / ZIP）
+pnpm run package:win      # 打包 Windows 安装包（NSIS，自动准备内置二进制）
+pnpm run package:linux    # 打包 Linux 安装包（AppImage / deb / rpm）
 ```
 
-On headless Linux, run Electron tests under a display server such as `xvfb-run -a pnpm run test:e2e`.
+### 技术栈
 
-### Communication Regression Checks
-
-When a PR changes communication paths (gateway events, chat runtime send/receive flow, channel delivery, or transport fallback), run:
-
-```bash
-pnpm run comms:replay
-pnpm run comms:compare
-```
-
-`comms-regression` in CI enforces required scenarios and threshold checks.
-
-### Electron E2E Tests
-
-The Playwright Electron suite launches the packaged renderer and main process
-from `dist/` and `dist-electron/`, so it does not require manually running
-`pnpm dev` first.
-
-`pnpm run test:e2e` automatically:
-
-- builds the renderer and Electron bundles with `pnpm run build:vite`
-- starts Electron in an isolated E2E mode with a temporary `HOME`
-- uses a temporary ClawX `userData` directory
-- skips heavy startup side effects such as gateway auto-start, bundled skill
-  installation, tray creation, and CLI auto-install
-
-The first two baseline specs cover:
-
-- first-launch setup wizard visibility on a fresh profile
-- skipping setup and navigating to the Models page inside the Electron app
-
-Add future Electron flows under `tests/e2e/` and reuse the shared fixture in
-`tests/e2e/fixtures/electron.ts`.
-### Tech Stack
-
-| Layer | Technology |
-|-------|------------|
-| Runtime | Electron 40+ |
-| UI Framework | React 19 + TypeScript |
-| Styling | Tailwind CSS + shadcn/ui |
-| State | Zustand |
-| Build | Vite + electron-builder |
-| Testing | Vitest + Playwright |
-| Animation | Framer Motion |
-| Icons | Lucide React |
+| 层级 | 技术选型 |
+| :--- | :--- |
+| 桌面运行时 | Electron 40+ |
+| 前端框架 | React 19 + TypeScript + Vite |
+| UI 与样式 | Tailwind CSS + Radix UI + Framer Motion + Lucide Icons |
+| 状态与国际化 | Zustand + i18next / react-i18next |
+| AI 编排引擎 | OpenClaw (`2026.4.1`) |
+| 测试与打包 | Vitest + Playwright + electron-builder |
 
 ---
 
-## Contributing
+## 致谢
 
-We welcome contributions from the community! Whether it's bug fixes, new features, documentation improvements, or translations—every contribution helps make ClawX better.
+本项目站在以下优秀开源项目的肩膀上构建：
 
-### How to Contribute
-
-1. **Fork** the repository
-2. **Create** a feature branch (`git checkout -b feature/amazing-feature`)
-3. **Commit** your changes with clear messages
-4. **Push** to your branch
-5. **Open** a Pull Request
-
-### Guidelines
-
-- Follow the existing code style (ESLint + Prettier)
-- Write tests for new functionality
-- Update documentation as needed
-- Keep commits atomic and descriptive
+- [ClawX](https://github.com/ValueCell-ai/ClawX) — 提供强大的桌面端基础框架与多渠道架构
+- [OpenClaw](https://github.com/OpenClaw) — 提供核心 AI Agent 运行时、技能体系与网关编排能力
+- [Electron](https://www.electronjs.org/) / [React](https://react.dev/) / [Zustand](https://github.com/pmndrs/zustand)
 
 ---
 
-## Acknowledgments
+## 免责声明
 
-ClawX is built on the shoulders of excellent open-source projects:
-
-- [OpenClaw](https://github.com/OpenClaw) – The AI agent runtime
-- [Electron](https://www.electronjs.org/) – Cross-platform desktop framework
-- [React](https://react.dev/) – UI component library
-- [shadcn/ui](https://ui.shadcn.com/) – Beautifully designed components
-- [Zustand](https://github.com/pmndrs/zustand) – Lightweight state management
+> **投资有风险，入市需谨慎。**  
+> OpenFreq（FreqClaw）及内置投研技能所生成的所有市场分析、个股研究、财务拆解、交易计划与风控提示均由 AI 模型基于公开信息或用户自行接入的数据源自动生成，**仅用于个人研究与效率辅助，不构成任何形式的投资建议、收益承诺或交易指令**。请结合自身风险承受能力独立审慎决策。
 
 ---
 
-## Community
+## 开源协议
 
-Join our community to connect with other users, get support, and share your experiences.
-
-| Enterprise WeChat | Feishu Group | Discord |
-| :---: | :---: | :---: |
-| <img src="src/assets/community/wecom-qr.png" width="150" alt="WeChat QR Code" /> | <img src="src/assets/community/feishu-qr.png" width="150" alt="Feishu QR Code" /> | <img src="src/assets/community/20260212-185822.png" width="150" alt="Discord QR Code" /> |
-
-### ClawX Partner Program 🚀
-
-We're launching the ClawX Partner Program and looking for partners who can help introduce ClawX to more clients, especially those with custom AI agent or automation needs.
-
-Partners help connect us with potential users and projects, while the ClawX team provides full technical support, customization, and integration.
-
-If you work with clients interested in AI tools or automation, we'd love to collaborate.
-
-DM us or email [public@valuecell.ai](mailto:public@valuecell.ai) to learn more.
-
----
-
-## Star History
-
-<p align="center">
-  <img src="https://api.star-history.com/svg?repos=ValueCell-ai/ClawX&type=Date" alt="Star History Chart" />
-</p>
-
----
-
-## License
-
-ClawX is released under the [MIT License](LICENSE). You're free to use, modify, and distribute this software.
-
----
-
-<p align="center">
-  <sub>Built with ❤️ by the ValueCell Team</sub>
-</p>
+本项目基于 [MIT License](LICENSE) 开源。
